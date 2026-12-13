@@ -1,9 +1,9 @@
-\begin{tabular}{p{4.3cm}rrrrr}
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.3cm}rrrrr}
 \toprule
 Scorer & Pooled AUC & \shortstack[r]{Mean\\yearly AUC} & \shortstack[r]{Worst year\\AUC} & \shortstack[r]{Average\\precision} & \shortstack[r]{Precision,\\top 5\%} \\
 \midrule
-Gradient boosting, without dividend growth & 0.808 & 0.822 & 0.761 & 0.372 & 0.454 \\
 \textbf{Gradient boosting (main model)} & \textbf{0.834} & \textbf{0.849} & \textbf{0.768} & \textbf{0.405} & \textbf{0.487} \\
+Gradient boosting, without dividend growth & 0.808 & 0.822 & 0.761 & 0.372 & 0.454 \\
 Random forest & 0.831 & 0.847 & 0.762 & 0.385 & 0.452 \\
 Gradient boosting + past 12-month return & 0.835 & 0.849 & 0.789 & 0.401 & 0.478 \\
 Gradient boosting, no sector & 0.825 & 0.839 & 0.769 & 0.387 & 0.452 \\
@@ -12,8 +12,8 @@ Logistic regression, no sector & 0.728 & 0.759 & 0.663 & 0.291 & 0.370 \\
 Logistic regression + nonlinear terms & 0.795 & 0.803 & 0.730 & 0.354 & 0.430 \\
 Yield rule & 0.609 & 0.617 & 0.459 & 0.250 & 0.324 \\
 Rule: size of last year's yield change & 0.707 & 0.681 & 0.641 & 0.273 & 0.369 \\
-Persistence rule (cut last year) & 0.592 & 0.590 & 0.517 & 0.136 & 0.317 \\
-Gradient boosting, sector only & 0.539 & 0.571 & 0.504 & 0.095 & 0.146 \\
-Logistic regression, sector only & 0.541 & 0.571 & 0.504 & 0.095 & 0.139 \\
+Persistence rule (cut last year) & 0.592 & 0.590 & 0.517 & 0.136 & 0.261 \\
+Gradient boosting, sector only & 0.539 & 0.571 & 0.504 & 0.095 & 0.151 \\
+Logistic regression, sector only & 0.541 & 0.571 & 0.504 & 0.095 & 0.151 \\
 \bottomrule
 \end{tabular}

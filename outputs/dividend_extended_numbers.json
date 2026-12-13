@@ -3,6 +3,11 @@
  "peak_cut_q5": 40.9,
  "min_cut_q5": 10.0,
  "min_cut_q5_year": 2018,
+ "q5_beats_q3_years": {
+  "excess": 6,
+  "raw": 5,
+  "of": 13
+ },
  "size_x_yield": {
   "1": {
    "Small": 11.8,
@@ -212,6 +217,15 @@
   16.4
  ],
  "no_lag_share_pct": 15.7,
+ "rule_vs_gbm_with_prior": {
+  "n": 8377,
+  "gbm": 0.834,
+  "rule": 0.76,
+  "yield_rule": 0.624,
+  "n_no_prior": 829,
+  "cut_no_prior": 17.7,
+  "cut_with_prior": 6.7
+ },
  "flag": {
   "Model, riskiest 5%": {
    "cut_rate": 0.485,

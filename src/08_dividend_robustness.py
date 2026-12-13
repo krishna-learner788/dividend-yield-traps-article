@@ -15,6 +15,7 @@ from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
+matplotlib.rcParams["pdf.fonttype"] = 42       # embed TrueType fonts
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd

@@ -7,10 +7,12 @@ Run: python -I src/09_dividend_extended.py
 """
 import importlib.util
 import json
+import re
 from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
+matplotlib.rcParams["pdf.fonttype"] = 42       # embed TrueType fonts
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -85,6 +87,7 @@ def tabular(df, name, header=None, fmt=None, align=None, bold_rows=()):
     cols = list(df.columns)
     header = header or cols
     align = ALIGN_OVERRIDE.get(name) or align or ("l" + "r" * (len(cols) - 1))
+    align = re.sub(r"p\{([0-9.]+cm)\}", r">{\\raggedright\\arraybackslash}p{\1}", align)   # ragged-right text columns (needs the array package)
     hdr = [wrap_header(esc(h), first=(i == 0)) for i, h in enumerate(header)]
     lines = [r"\begin{tabular}{" + align + "}", r"\toprule", " & ".join(hdr) + r" \\", r"\midrule"]
     for i, (_, row) in enumerate(df.iterrows()):
@@ -175,6 +178,10 @@ tabular(yr, "t_by_year", header=["Formation year", "Companies", "Median yield (\
 md("By formation year", yr.round(2))
 NUMS["peak_cut_q5_year"] = int(yr.loc[yr.cut_q5.idxmax(), "yr"]); NUMS["peak_cut_q5"] = round(float(yr.cut_q5.max()), 1)
 NUMS["min_cut_q5"] = round(float(yr.cut_q5.min()), 1); NUMS["min_cut_q5_year"] = int(yr.loc[yr.cut_q5.idxmin(), "yr"])
+# provider's statement: "the highest-yield group beat the middle group in only 6 of 13 years"
+_qm = d.groupby(["yr", "yield_quintile"]).agg(exc=("excess", "mean"), raw=("return_12m", "mean")).unstack()
+NUMS["q5_beats_q3_years"] = dict(excess=int((_qm[("exc", 5)] > _qm[("exc", 3)]).sum()), raw=int((_qm[("raw", 5)] > _qm[("raw", 3)]).sum()),
+                                 of=int(_qm[("exc", 5)].notna().sum()))
 
 sec = d.groupby("sector").apply(lambda g: pd.Series({
     "n": len(g), "share": len(g) / len(d) * 100, "med_yld": g.yld.median() * 100,
@@ -236,14 +243,14 @@ disp = {"gbm_no_divgrowth": "Gradient boosting, without dividend growth", "gbm_b
         "logit_nonlinear": "Logistic regression + nonlinear terms", "absdyld_rule": "Rule: size of last year's yield change"}
 res2 = res.copy()
 res2["Model"] = res2.strategy.map(disp)
-order = ["gbm_no_divgrowth", "gbm_basic", "rf_basic", "gbm_with_past_return", "gbm_no_sector", "logit_basic", "logit_no_sector", "logit_nonlinear",
+order = ["gbm_basic", "gbm_no_divgrowth", "rf_basic", "gbm_with_past_return", "gbm_no_sector", "logit_basic", "logit_no_sector", "logit_nonlinear",
          "yield_rule", "absdyld_rule", "cut_last_year", "gbm_sector_only", "logit_sector_only"]
 res2 = res2.set_index("strategy").loc[order].reset_index()
 res2["Model"] = res2.strategy.map(disp)
 tabular(res2[["Model", "pooled_auc", "mean_year_auc", "min_year_auc", "avg_precision", "precision_top5pct"]],
         "t_models", header=["Scorer", "Pooled AUC", "Mean yearly AUC", "Worst year AUC", "Average precision", "Precision, top 5\\%"],
         fmt={c: "{:.3f}" for c in ["pooled_auc", "mean_year_auc", "min_year_auc", "avg_precision", "precision_top5pct"]},
-        align="lrrrrr", bold_rows=(1,))
+        align="lrrrrr", bold_rows=(0,))
 md("Model comparison (pooled walk-forward)", res2.drop(columns="Model").round(4))
 
 # grid for GBM hyperparameters
@@ -308,7 +315,7 @@ def capture(col):
         caught = tot = 0
         for _, g in lab.groupby("yr"):
             k = max(int(round(f * len(g))), 1)
-            caught += g.sort_values(col, ascending=False).head(k)[LABEL].sum(); tot += g[LABEL].sum()
+            caught += study.top_k_hits(g, col, k); tot += g[LABEL].sum()
         out.append(caught / tot * 100)
     return np.array(out)
 fig, ax = plt.subplots(figsize=(4.4, 3.0))
@@ -390,6 +397,13 @@ q5l = yl[yl.yield_quintile == 5].copy(); q5l["dq"] = pd.qcut(q5l.d_yld, 4, label
 NUMS["q5_dyld_quartile_cut"] = {int(k): round(float(v) * 100, 1) for k, v in q5l.groupby("dq")[LABEL].mean().items()}
 NUMS["dyld_cut"] = [round(float(v), 1) for v in dyt.cut]
 NUMS["no_lag_share_pct"] = round(float((xl.has_lag == 0).mean() * 100), 1)
+# the yield-change rule gives companies without a prior year the training median; how does it compare on companies that have one?
+_lag = lab[lab.has_lag == 1]; _nol = lab[lab.has_lag == 0]
+NUMS["rule_vs_gbm_with_prior"] = dict(n=int(len(_lag)), gbm=round(float(roc_auc_score(_lag[LABEL], _lag.s_gbm_basic)), 3),
+                                      rule=round(float(roc_auc_score(_lag[LABEL], _lag.s_absdyld_rule)), 3),
+                                      yield_rule=round(float(roc_auc_score(_lag[LABEL], _lag.s_yield_rule)), 3),
+                                      n_no_prior=int(len(_nol)), cut_no_prior=round(float(_nol[LABEL].mean() * 100), 1),
+                                      cut_with_prior=round(float(_lag[LABEL].mean() * 100), 1))
 
 # per-test-year summary (appendix)
 ty = []

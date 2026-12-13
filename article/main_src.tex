@@ -12,6 +12,8 @@
 \usepackage{textcomp}%
 \usepackage{manyfoot}%
 \usepackage{booktabs}%
+\usepackage{array}%
+\makeatletter\def\pacsbullet{\hbox{,\hskip3pt}}\makeatother % the class puts a space before each comma in the JEL list
 \usepackage{url}%
 
 \raggedbottom
@@ -22,9 +24,9 @@
 
 \author*[1]{\fnm{Krishna} \sur{Gupta}}\email{krishna.mitmpl2024@learner.manipal.edu}
 
-\affil*[1]{\orgdiv{B.Tech.\ Computer Science and Financial Technology}, \orgname{Manipal Institute of Technology, Manipal Academy of Higher Education}, \orgaddress{\city{Manipal}, \postcode{576104}, \state{Karnataka}, \country{India}}}
+\affil*[1]{\orgname{Manipal Institute of Technology, Manipal Academy of Higher Education}, \orgaddress{\city{Manipal}, \postcode{576104}, \state{Karnataka}, \country{India}}}
 
-\abstract{High dividend yields attract income investors, but the highest yields often come shortly before a dividend cut. We study 13,260 company-years of US dividend payers worth at least one billion dollars, formed each June from 2013 to 2025. We first reproduce the dataset's headline pattern: 18\% of the highest-yield quintile cut their cash dividend by at least 25\% in the next fiscal year, against 4--8\% in the other quintiles, and 49\% of stocks yielding 10\% or more did so (36\% without special-dividend cases). We then ask two further questions. First, can a model trained only on earlier years identify the companies that will cut? Using walk-forward tests over 2017--2025, gradient boosting reaches an area under the ROC curve of 0.83, against 0.61 for ranking by yield alone; the 5\% of companies it flags each June cut 48\% of the time, against 7.7\% overall. The strongest predictor is last year's dividend growth, which can be recovered from yield and market value, and a logistic regression with nonlinear terms already reaches 0.80. Second, does avoiding the flagged companies improve returns? We find no detectable effect: removing the riskiest 30\% of the highest-yield quintile changed excess returns by $-$0.53 points a year (95\% interval $-$3.1 to +2.0), and nine test years detect only effects above about 3.5 points. Cuts were predictable, but this did not translate into a detectable trading gain, and the test is too weak to rule one out.}
+\abstract{High dividend yields attract income investors, but the highest yields often come shortly before a dividend cut. We study 13,260 company-years of US dividend payers worth at least one billion dollars, formed each June from 2013 to 2025. In the highest-yield quintile 18\% cut their cash dividend by at least 25\% in the next fiscal year, and 49\% of stocks yielding 10\% or more did so (36\% without special-dividend cases). We then ask two questions. First, can a model trained only on earlier years identify the companies that will cut? Using walk-forward tests over 2017--2025, gradient boosting reaches an area under the ROC curve of 0.83 (0.81 without special-dividend cases), against 0.61 for ranking by yield alone; the 5\% of companies it flags each June cut 48\% of the time (38\% without special dividends), against 7.7\% overall. The cut window can start before the June formation date, so part of this is a nowcast of cuts already under way. The strongest predictor is last year's dividend growth, which can be recovered from yield and market value, and a logistic regression with nonlinear terms already reaches 0.80. Second, does avoiding the flagged companies improve returns? We find no detectable effect: removing the riskiest 30\% of the highest-yield quintile changed excess returns by $-$0.53 points a year (95\% interval $-$3.1 to +2.0), and nine test years detect only effects above about 3.5 points. Cuts were predictable, but this did not translate into a detectable trading gain, and the test is too weak to rule one out.}
 
 \keywords{Dividend cuts, Yield traps, Walk-forward validation, Gradient boosting, Return predictability}
 
@@ -44,14 +46,13 @@ That description is useful, but it is backward-looking. It sorts companies by yi
 This article takes up both questions. Its contributions are as follows.
 
 \begin{enumerate}
-\item We reproduce the main figures of the dataset directly from the raw file and document how they vary over time, by sector and by company size (Sections~\ref{sec:data} and~\ref{sec:replication}). A check of this kind is a sensible first step before building on data produced by someone else.
+\item We reproduce the main figures of the dataset directly from the raw file and document how they vary over time, by sector and by company size (Sections~\ref{sec:data} and~\ref{sec:replication}).
 \item We build a dividend-cut predictor under strict walk-forward validation, so that every year is scored by a model trained only on earlier years. We compare simple rules that investors might use (rank by yield, or assume a company that cut last year will cut again) with logistic regression, random forests and gradient boosting, and we examine where the predictive signal comes from (Section~\ref{sec:prediction}).
 \item We test whether the predictions are worth acting on. We sort companies into deciles of predicted risk, run cross-sectional return regressions, and compare the highest-yield quintile with and without the companies the model flags, under several exclusion thresholds and weighting schemes (Section~\ref{sec:returns}).
 \end{enumerate}
 
-The answers differ. Cuts are predictable: the model identifies likely cutters far better than yield does, and its probabilities are reasonably well calibrated. The returns evidence is much weaker. Avoiding the flagged companies produced no statistically detectable improvement in excess returns in any specification, the riskiest decile of predicted risk did not earn lower returns than the safest, and the uncertainty around every return estimate is wide because the dataset contains only nine out-of-sample years. We report both findings, and we are explicit about the limits of the second. We also show that much of the predictive signal comes from a few simple variables, above all last year's dividend growth, which the dataset's yield and market value let us recover, and that a flexible learner adds comparatively little to a well-specified logistic regression.
+The answers differ. Cuts are predictable: the model identifies likely cutters far better than yield does, and its probabilities are reasonably well calibrated. The returns evidence is much weaker. Avoiding the flagged companies produced no statistically detectable improvement in excess returns in any specification, the riskiest decile of predicted risk did not earn lower returns than the safest, and the uncertainty around every return estimate is wide because the dataset contains only nine out-of-sample years. We report both findings, and we are explicit about the limits of the second. One caveat applies to both results: the cut window begins at the fiscal year after the latest annual report, which for many companies is already under way in June, so the model partly nowcasts cuts that have started (Section~\ref{sec:data}). We also show that much of the predictive signal comes from a few simple variables, above all last year's dividend growth, which the dataset's yield and market value let us recover, and that a flexible learner adds comparatively little to a well-specified logistic regression.
 
-The rest of the article is organised as follows. Section~\ref{sec:background} reviews related work and sets out the research questions. Section~\ref{sec:data} describes the data, Section~\ref{sec:replication} reproduces the dataset's headline results, and Section~\ref{sec:method} explains the methods. Sections~\ref{sec:prediction} and~\ref{sec:returns} report the prediction and return results. Section~\ref{sec:discussion} discusses them, Section~\ref{sec:limits} lists limitations, and Section~\ref{sec:conclusion} concludes.
 
 %% ------------------------------------------------------------------------------------------
 \section{Background and research questions}\label{sec:background}
@@ -66,13 +67,13 @@ The structure of payout has also shifted. The share of listed US firms paying di
 
 \subsection{Dividend yields, cuts and returns}
 
-Dividend yields have a long history as return predictors, mostly at the level of the aggregate market. \citet{fama1988} showed that yields help forecast returns on broad stock portfolios. Cross-sectional evidence is mixed. \citet{naranjo1998} reported that risk-adjusted returns on NYSE stocks rose with yield over 1963--1994, with an effect too large to be explained by taxes. Value strategies more generally have earned higher average returns \citep{lakonishok1994}.
+Dividend yields have a long history as return predictors, mostly at the level of the aggregate market. \citet{fama1988} showed that yields help forecast returns on broad stock portfolios. Cross-sectional evidence is mixed. \citet{naranjo1998} reported that risk-adjusted returns on NYSE stocks rose with yield over 1963--1994, with an effect too large to be explained by taxes. Value strategies more generally have earned higher average returns \citep{lakonishok1994}. Why investors want high yields at all is a long-standing question \citep{black1976}. Firms appear to respond to that demand \citep{baker2004}, and investors may treat dividends as a payment separate from price changes rather than as part of total return \citep{hartzmark2019}, which would make a high yield attractive whatever it says about the safety of the payment. A cut can also reflect a firm's maturity and lower risk rather than trouble \citep{grullon2002}, so a cut is not always bad news.
 
 Evidence on the market's response to cuts is more directly relevant. \citet{michaely1995} found that stocks of firms omitting dividends earned market-adjusted returns of about $-11$\% over the following twelve months, and that initiators earned about $+7.5$\%, which points to a slow reaction by prices. If cuts are priced slowly, a screen that anticipates them could in principle earn something. If instead the risk is already in the price by the time the yield is high, a screen would have little to add. We test which of the two holds for high-yield stocks.
 
 \subsection{Predicting cuts}
 
-Several studies model the determinants of cuts. \citet{bulan2010} sorts firms by their likelihood of cutting, estimated from observable operating and financial characteristics, and finds that the market's reaction to a cut grows with how surprising it is. \citet{patel2024} estimates a dynamic random-effects probit on 3,546 firms from 2011 to 2020 and reports that a cut in the previous year, profitability, operating cash flow, risk and extraordinary income are the main determinants of cuts. \citet{ivascu2024} applies principal component analysis and several machine-learning models to the decision to pay dividends, a related but different question. Two features of this literature set it apart from our approach. Most of it explains payout decisions and cuts within the estimation sample rather than predicting them out of sample, and it rarely follows the prediction through to a portfolio test.
+Several studies model the determinants of cuts. \citet{bulan2010} sorts firms by their likelihood of cutting, estimated from observable operating and financial characteristics, and finds that the market's reaction to a cut grows with how surprising it is. \citet{patel2024} estimates a dynamic random-effects probit on 3,546 Indian manufacturing and non-financial services firms from 2011 to 2020 and reports that a cut in the previous year, profitability, operating cash flow, risk and extraordinary income are the main determinants of cuts. \citet{ivascu2024} applies principal component analysis and several machine-learning models to the decision to pay dividends, a related but different question. Two features of this literature set it apart from our approach. Most of it explains payout decisions and cuts within the estimation sample rather than predicting them out of sample, and it rarely follows the prediction through to a portfolio test.
 
 Machine learning has been shown to add value in return prediction mainly through nonlinearities and interactions among predictors, for which tree-based methods and neural networks work best \citep{gu2020}. The same logic suggests that a tree-based model could help with cuts, where the relationship between yield and risk is unlikely to be linear. Out-of-sample discipline is essential. The bankruptcy-prediction literature provides a precedent for careful forecast evaluation: \citet{shumway2001} showed that single-period bankruptcy models, which ignore the time structure of the data, give biased and inconsistent probability estimates, and that a hazard model produced more accurate out-of-sample forecasts. \citet{lopezdeprado2018} stresses more broadly that information leakage between training and test data is a common source of inflated results in financial machine learning. Our walk-forward design is intended to rule out that problem.
 
@@ -105,28 +106,25 @@ We use the \textit{High-Dividend Yield Traps} dataset published by Quotelinks Re
 
 Dividends are measured as total cash paid. The cut indicator therefore also flags the end of special dividends and changes in share count, and the provider notes that companies paying distributions to preferred shareholders or partnership units may have their yields overstated. Because yield uses dividends already paid, it lags announced changes. The dataset contains no accounting variables other than market value, no payout ratios, no analyst information and no credit measures. The only company characteristics available are yield, market value and sector. Three further features of the file matter. First, only companies that paid a dividend in their latest fiscal year are included, so a company that eliminates its dividend leaves the sample in the following year. Second, twelve-month returns appear to be capped at 1,000\% (two rows equal 10.0). Third, companies are identified only by ticker symbol and company name; we return to this in Appendix~\ref{secA1}.
 
+\textbf{Timing of the label.} The cut window is the fiscal year after the one used for the yield, and the file has neither fiscal year-end dates nor announcement dates. For a company with a December year-end, the yield comes from the 10-K for the previous calendar year and the ``next fiscal year'' is the calendar year of formation, so about half of it has passed by the end of June and some cuts have already been announced. For a company whose year ends in June, the whole window ends at formation. The prediction task is therefore partly a nowcast of cuts that have started or been announced, and the return window follows part of the price reaction. The pandemic shows this most clearly, because many cuts were announced in spring 2020, before the 30 June formation date. We cannot measure what share of cuts was already announced (Sections~\ref{sec:discussion} and~\ref{sec:limits}).
+
 \subsection{Sample description}
 
 The panel covers 1,760 distinct ticker symbols, with a median of eight annual observations per symbol, and between 893 (2013) and 1,102 (2021) companies a year. Table~\ref{tab:summary} gives pooled summary statistics. The median company yields 2.0\%, the 95th percentile is 7.6\%, and the median market value is \$5.4 billion, with a long right tail (mean \$24.3 billion). Twelve-month returns average 12.0\% and have a standard deviation of 38.9 percentage points, which is large compared with any plausible effect of the variables we study; this matters for the power of the portfolio tests in Section~\ref{sec:returns}. The cut indicator equals one in 8.1\% of the 12,966 company-years for which it is observed.
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \caption{Summary statistics, all company-years, June 2013--2025}\label{tab:summary}
 \centering\footnotesize\setlength{\tabcolsep}{3pt}
 @@t_summary@@
 \par\smallskip\footnotesize\textit{Note:} Excess return is measured against size-matched US peers, as defined by the data provider. Returns and yields are reported in percent; the cut indicator is a share.
 \end{table}
 
-The yield distribution is strongly right-skewed (Figure~\ref{fig:yieldhist}). Averaged over the thirteen Junes, the cut-off for the highest quintile is a yield of 3.8\% (3.1\% to 5.1\% depending on the year) and the cut-off for the top 5\% is 7.5\%. Only 363 company-years (2.7\%) yield 10\% or more, so the extreme group studied in the next sections is small.
+The yield distribution is strongly right-skewed. Averaged over the thirteen Junes, the cut-off for the highest quintile is a yield of 3.8\% (3.1\% to 5.1\% depending on the year) and the cut-off for the top 5\% is 7.5\%. Only 363 company-years (2.7\%) yield 10\% or more, so the extreme group studied in the next sections is small.
 
-\begin{figure}[!ht]
-\centering
-\includegraphics[width=0.65\textwidth]{fig_yield_hist}
-\caption{Distribution of dividend yields, all company-years. Values above 30\% are plotted at 30. Dashed lines mark the average June cut-offs for the highest quintile and the top 5\%.}\label{fig:yieldhist}
-\end{figure}
 
 Sector composition is uneven (Table~\ref{tab:sector}). Financial services (20\% of the sample) and industrials (17\%) are the largest sectors, followed by consumer cyclical and real estate (12\% and 11\%). Real estate is the key sector for this study: 57\% of its company-years fall in the top yield quintile, so real estate accounts for 32\% of Q5 and, together with financial services, for 51\%. Real estate and utilities cut rarely even when their yields are high, which affects every aggregate result below.
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \caption{Sample composition by sector}\label{tab:sector}
 \centering\scriptsize\setlength{\tabcolsep}{2.5pt}
 @@t_sector@@
@@ -140,9 +138,9 @@ The cut indicator is missing for 294 company-years (2.2\%), spread across all ye
 %% ------------------------------------------------------------------------------------------
 \section{Replicating the dataset's headline results}\label{sec:replication}
 
-Table~\ref{tab:replication} reports cut rates and returns for each yield quintile and for the two most extreme groups. All of the provider's headline figures reproduce. In the lowest-yield quintile 7.9\% of company-years cut, followed by 4.1\%, 5.1\% and 5.1\% in the next three quintiles, and then 18.4\% in the highest quintile. The top 5\% of each June's yield ranking (652 company-years with a cut indicator, median yield 10.3\%) cut 35.9\% of the time and trailed size-matched peers by about 3.8 percentage points (3.7 when only company-years with a cut indicator are used). Among companies yielding 10\% or more, 48.7\% cut. The top-5\% group must be defined within each June, as the provider does. Taking the top 5\% of the pooled sample instead yields a cut rate of 38.9\%, because a single cut-off picks different companies than one set separately for each year.
+Table~\ref{tab:replication} reports cut rates and returns for each yield quintile and for the two most extreme groups. The provider's headline figures reproduce, with one small difference noted below. In the lowest-yield quintile 7.9\% of company-years cut, followed by 4.1\%, 5.1\% and 5.1\% in the next three quintiles, and then 18.4\% in the highest quintile. The top 5\% of each June's yield ranking (652 company-years with a cut indicator, median yield 10.3\%) cut 35.9\% of the time and trailed size-matched peers by about 3.8 percentage points (3.7 when only company-years with a cut indicator are used). Among companies yielding 10\% or more, 48.7\% cut. The provider also states that the highest-yield group beat the middle group in only 6 of 13 years; this reproduces for excess returns (the highest quintile's mean excess return exceeds the middle quintile's in 6 of 13 years, and in 5 on raw returns). The one difference is the median yield of the top 5\%, 10.3\% here against the provider's 10.4\%; we do not know the provider's exact cut-off convention. The top-5\% group must be defined within each June, as the provider does. Taking the top 5\% of the pooled sample instead yields a cut rate of 38.9\%, because a single cut-off picks different companies than one set separately for each year.
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \caption{Dividend cuts and returns by yield group}\label{tab:replication}
 \centering\footnotesize\setlength{\tabcolsep}{3pt}
 @@t_replication@@
@@ -155,7 +153,7 @@ Two features of the table are worth stating plainly. First, the cut rate does no
 
 The cut indicator is mechanical for companies that paid a one-off dividend: the dividend is large relative to price, so the yield is very high, and it is not repeated, so the next year counts as a cut. Special dividends can be screened in two ways. Sixty company-years yield 20\% or more (57 with a cut indicator), and 94.7\% of those 57 are labelled cuts. And because dividends equal yield times market value, a dividend that is at least twice last year's can be identified for companies with a prior record: 482 labelled company-years show such a jump and 24.9\% of them cut the next year (916 show a rise of 50\% or more, with a 17.1\% cut rate; they hold 14.9\% of all cuts). Together the two screens flag 527 labelled company-years, of which 30.9\% cut. Table~\ref{tab:special} recomputes the headline rates without them. The top-5\% cut rate falls from 35.9\% to 26.6\%, the rate for yields of 10\% or more from 48.7\% to 36.1\%, and the highest-quintile rate from 18.4\% to 14.5\%. The qualitative finding survives, since the highest yields still cut several times as often as the rest, but the extreme-group figures quoted in the provider's summary partly reflect special dividends and not only the market's foresight. The screens cannot catch specials smaller than a doubling of the dividend, or in a company's first year. All prediction and return results below keep these company-years except where stated, and Section~\ref{sec:checks} shows that the model's advantage does not depend on them.
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \caption{Cut rates with and without special-dividend cases}\label{tab:special}
 \centering\footnotesize\setlength{\tabcolsep}{3pt}
 @@t_special@@
@@ -166,13 +164,13 @@ The cut indicator is mechanical for companies that paid a one-off dividend: the 
 
 Cut rates vary a great deal by year (Figure~\ref{fig:cutrates}b and Table~\ref{tab:byyear}). In the highest quintile they range from 10.0\% (2018) to 40.9\% (2020), and in the full sample from 4.4\% (2018) to 17.7\% (2020). The 2020 peak coincides with the pandemic. The elevated rates for the 2013 formation (39.4\% in Q5, 16.7\% overall) are harder to explain. One possibility is that many firms paid special dividends in late 2012, ahead of expected tax changes. Since the cut indicator treats the end of a special dividend as a cut, those firms would appear to cut in the following year. Removing company-years that yield 20\% or more lowers the 2013 Q5 cut rate only from 39.4\% to 37.3\%, so extreme specials do not explain the peak. The dividend-jump screen cannot be applied to 2013, the first year of the panel, so smaller specials remain possible and the explanation stays untested. Because 2013 is used only for training in our walk-forward design, it does not affect the out-of-sample results.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{fig1_cut_rates}
+\includegraphics[width=0.9\textwidth]{fig1_cut_rates}
 \caption{Dividend-cut rates. (a) By yield group, pooled over 2013--2025. (b) By formation year for the top 5\% of yield, the highest quintile and all companies. Cut = cash dividends paid in the next fiscal year at least 25\% below the year used for the yield.}\label{fig:cutrates}
 \end{figure}
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \caption{Cut rates and excess returns by formation year}\label{tab:byyear}
 \centering\scriptsize\setlength{\tabcolsep}{2.5pt}
 @@t_by_year@@
@@ -182,7 +180,7 @@ The excess return of the highest quintile swings widely from year to year: from 
 
 Cut rates also depend on company size (Table~\ref{tab:sizeyield}). Within every yield quintile, small companies cut more often than large ones, and the ordering across the three size groups is monotonic in all quintiles except Q2. The highest quintile is the most dangerous at every size: 19.3\% for small and mid-sized companies and 15.5\% for large ones. Size alone does not remove the yield effect.
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \caption{Cut rate (\%) by size tercile and yield quintile}\label{tab:sizeyield}
 \centering\footnotesize\setlength{\tabcolsep}{3pt}
 @@t_size_yield@@
@@ -212,7 +210,7 @@ Three variants are compared with the main specification. The first leaves out th
 
 \subsection{Walk-forward validation}
 
-For each test year $t\in\{2017,\dots,2025\}$ the models are fitted on all labelled company-years from formation years $s\le t-1$ and used to score the company-years of year $t$. The training set grows from 3,760 company-years (for $t=2017$) to 11,962 (for $t=2025$). No information from year $t$, or from later years, enters the model that scores year $t$. Models are refitted every year, and no hyperparameter is selected by searching over test performance. Every gradient-boosting model uses exactly 200 boosting iterations; the library's automatic early stopping, which would otherwise switch on for the last two test years, is disabled. We cannot document that the main configuration was fixed before any test result was seen, and it is also the best of the nine settings in Table~\ref{tab:grid}, so that table is best read as a sensitivity check and the main AUC could be slightly optimistic; Section~\ref{sec:checks} repeats the evaluation with the setting chosen inside the walk-forward, which gives 0.829; the settings with 100 or 200 iterations are within 0.008 of it. In all there are 9,206 labelled test company-years, of which 710 (7.7\%) are cuts.
+For each test year $t\in\{2017,\dots,2025\}$ the models are fitted on all labelled company-years from formation years $s\le t-1$ and used to score the company-years of year $t$. The training set grows from 3,760 company-years (for $t=2017$) to 11,962 (for $t=2025$). No information from year $t$, or from later years, enters the model that scores year $t$. Models are refitted every year, and no hyperparameter is selected by searching over test performance. Every gradient-boosting model uses exactly 200 boosting iterations; the library's automatic early stopping, which would otherwise switch on for the last two test years, is disabled. We cannot document that the main configuration was fixed before any test result was seen, and it is also the best of the nine settings in Table~\ref{tab:grid}, so that table is best read as a sensitivity check and the main AUC could be slightly optimistic; Section~\ref{sec:checks} repeats the evaluation with the setting chosen inside the walk-forward, which gives 0.829. The settings with 100 or 200 iterations are within 0.008 of the main AUC. In all there are 9,206 labelled test company-years, of which 710 (7.7\%) are cuts.
 
 The training labels deserve one check. The label of formation year $t-1$ is the cut indicator for a fiscal year whose dividends already enter the June-$t$ yields, which is why the dividend-growth feature reproduces it for 99.87\% of company-years (above). A model fitted in June of year $t$ therefore does not use information that was unavailable then, except for the few companies that left the file before June $t$ and for which we cannot check the timing; we do not correct for that.
 
@@ -223,7 +221,7 @@ We compare the following scorers.
 \begin{enumerate}
 \item \textbf{Yield rule.} The score is the dividend yield. This formalises the idea that a higher yield means higher risk, which is how the dataset is naturally used.
 \item \textbf{Persistence rule.} The score is last year's cut indicator, which is public in June (see above). This is the analogue of the ``same as last year'' benchmark that is hard to beat in many forecasting problems.
-\item \textbf{Yield-change rule.} The score is the absolute change in yield since the previous June (set to the training median when there is no previous record). We add it because the change in yield is one of the strongest price-based features (Section~\ref{sec:drivers}), so a fair benchmark should use it.
+\item \textbf{Yield-change rule.} The score is the absolute change in yield since the previous June (set to the training median when there is no previous record; such companies cut more often than average, 17.7\% against 6.7\%, so the rule is handicapped for them). We add it because the change in yield is one of the strongest price-based features (Section~\ref{sec:drivers}), so a fair benchmark should use it.
 \item \textbf{Logistic regression.} Median imputation of missing values, standardised features, $L_2$ penalty with $C=0.5$. The main version has linear terms only; a second version adds the nonlinear terms listed above.
 \item \textbf{Random forest} \citep{breiman2001}. Three hundred trees, minimum leaf size of 20, median imputation.
 \item \textbf{Gradient boosting} \citep{friedman2001}. A histogram-based implementation similar in spirit to LightGBM \citep{ke2017}, with trees of depth three, learning rate 0.05, 200 boosting iterations and $L_2$ regularisation of 1. This is our main model, and its configuration is the one used throughout; Section~\ref{sec:grid} varies it.
@@ -257,7 +255,7 @@ The main case is $\phi=0.30$. We also examine $\phi\in\{0.1,0.2,0.4,0.5\}$ and r
 
 \subsection{Reproducibility}
 
-All results come from Python 3.12 scripts (\texttt{scikit-learn} 1.9.1, \texttt{pandas} 3.1.0, \texttt{numpy} 2.5.4, \texttt{matplotlib} 3.11.2) with fixed random seeds. Tables and figures in this article are written directly by the analysis scripts rather than copied by hand, and the key numbers quoted in the text are written to a JSON file by the same scripts. Section ``Declarations'' lists where the code and data can be obtained.
+All results come from Python 3.12 scripts (\texttt{scikit-learn} 1.9.1, \texttt{pandas} 3.1.0, \texttt{numpy} 2.5.4, \texttt{matplotlib} 3.11.2) with fixed random seeds. Tables, figures and the key numbers quoted in the text are written by the scripts rather than copied by hand. The Declarations list where the code and data can be obtained.
 
 %% ------------------------------------------------------------------------------------------
 \section{Results I: can cuts be predicted?}\label{sec:prediction}
@@ -266,72 +264,66 @@ All results come from Python 3.12 scripts (\texttt{scikit-learn} 1.9.1, \texttt{
 
 Table~\ref{tab:models} reports the walk-forward results pooled over 2017--2025. Gradient boosting reaches an AUC of 0.834 (95\% cluster-bootstrap interval 0.816 to 0.849 resampling companies, 0.800 to 0.870 resampling formation years), much better than the yield rule (0.609) and the persistence rule (0.592). The gap between gradient boosting and the yield rule is 0.224 (0.193 to 0.257 by company, 0.131 to 0.327 by year). A logistic regression with linear terms only reaches 0.750, and the gap to gradient boosting is 0.083 (0.066 to 0.101 by company, 0.054 to 0.119 by year). Leaving out the two dividend-growth features, that is using only yield, size and sector information, gives 0.808; last year's dividend growth is worth 0.026 AUC points to the model (0.016 to 0.036 by company, 0.012 to 0.042 by year).
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \caption{Predicting a dividend cut: walk-forward results, test years 2017--2025}\label{tab:models}
-\centering\scriptsize\setlength{\tabcolsep}{2.5pt}
+\centering\footnotesize\setlength{\tabcolsep}{2.5pt}
 @@t_models@@
-\par\smallskip\footnotesize\textit{Note:} Pooled AUC combines all test company-years; mean and worst-year AUC are computed within each year. The main model and the rows labelled with logistic regression, random forest and gradient boosting use last year's dividend growth unless stated. ``Precision, top 5\%'' is the average over the nine test years of the share of each year's 5\% highest-scoring companies that cut; Table~\ref{tab:flag} instead pools all flagged company-years, which gives 48.5\% for the main model and 32.2\% for the yield rule.
+\par\smallskip\footnotesize\textit{Note:} Pooled AUC combines all test company-years; mean and worst-year AUC are computed within each year. The main model and the rows labelled with logistic regression, random forest and gradient boosting use last year's dividend growth unless stated. ``Precision, top 5\%'' is the average over the nine test years of the share of each year's 5\% highest-scoring companies that cut; Table~\ref{tab:flag} instead pools all flagged company-years, which gives 48.5\% for the main model and 32.2\% for the yield rule. For the persistence rule, which takes only the values 0 and 1, companies tied at the cut-off count at their expected precision, so the result does not depend on how ties are broken.
 \end{table}
 
 The random forest performs about as well as gradient boosting (0.831 against 0.834), and the difference is small relative to the uncertainty. We keep gradient boosting as the main model because it was the main model throughout, not because it is demonstrably better. Adding the company's own return over the previous twelve months, a natural price-based predictor, lifts the pooled AUC only from 0.834 to 0.835, although it raises the worst year from 0.768 to 0.789. Past price performance therefore adds little once the yield level, its change and last year's dividend growth are known.
 
-\textbf{How much is a flexible model worth?} The linear logistic regression is a weak benchmark, because the relationship between the change in yield and cuts is U-shaped (Section~\ref{sec:drivers}) and a linear model cannot represent it. Two fairer benchmarks help. A rule that simply ranks companies by the absolute size of last year's change in yield, with no estimation at all, reaches 0.707, which is far above the yield rule (0.609) and captures 0.098 of the 0.224 gap between gradient boosting and the yield rule. A logistic regression that is given nonlinear terms in the change in yield reaches 0.795 and captures 0.186. Gradient boosting beats these two by 0.126 (0.099 to 0.153 by company, 0.080 to 0.195 by year) and 0.039 (0.025 to 0.053 by company, 0.025 to 0.062 by year). The honest summary is that most of the model's advantage over ranking by yield comes from variables that a simple, properly specified model can use, namely the size of last year's change in yield and last year's dividend growth, and that the further gain from a flexible learner is real but modest. The headline gap of 0.224 over the yield rule compares against the weakest sensible benchmark.
+\textbf{How much is a flexible model worth?} The linear logistic regression is a weak benchmark, because the relationship between the change in yield and cuts is U-shaped (Section~\ref{sec:drivers}) and a linear model cannot represent it. Two fairer benchmarks help. A rule that simply ranks companies by the absolute size of last year's change in yield, with no estimation at all, reaches 0.707, which is far above the yield rule (0.609) and captures 0.098 of the 0.224 gap between gradient boosting and the yield rule. A logistic regression that is given nonlinear terms in the change in yield reaches 0.795 and captures 0.186. Gradient boosting beats these two by 0.126 (0.099 to 0.153 by company, 0.080 to 0.195 by year) and 0.039 (0.025 to 0.053 by company, 0.025 to 0.062 by year). In short, most of the model's advantage over ranking by yield comes from variables that a simple, properly specified model can use, namely the size of last year's change in yield and last year's dividend growth, and that the further gain from a flexible learner is real but modest. The headline gap of 0.224 over the yield rule compares against the weakest sensible benchmark. On the 8,377 test company-years with a previous record, where the yield-change rule is not handicapped, gradient boosting reaches 0.834, the rule 0.760 and the yield rule 0.624.
 
-Figure~\ref{fig:roc} shows the ROC and precision-recall curves. The gradient-boosting and random-forest curves lie well above the yield rule at all operating points. The precision-recall curves show that the advantage is largest at moderate recall, with precision of roughly 60\% or more up to a recall of about 0.25. At very high recall every method converges to the base rate, as it must.
+Figure~\ref{fig:roc} shows the ROC and precision-recall curves. The gradient-boosting and random-forest curves lie well above the yield rule at all operating points. The precision-recall curves show that the advantage is largest at moderate recall, with precision of roughly 60\% or more up to a recall of about 0.25.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{fig3_roc_pr}
+\includegraphics[width=0.9\textwidth]{fig3_roc_pr}
 \caption{Pooled walk-forward ROC curves (a) and precision-recall curves (b), 2017--2025. AUC values are in parentheses; the dotted horizontal line in (b) is the base rate of 7.7\%.}\label{fig:roc}
 \end{figure}
 
 \subsection{Stability across years, periods and segments}\label{sec:stability}
 
-The model is not a product of a few lucky years. It beats the yield rule and the persistence rule in each of the nine test years (Figure~\ref{fig:aucyear}). Its yearly AUC ranges from 0.768 in 2020 to 0.895 in 2019 (all nine years are listed in Appendix~\ref{secA2}). The 2020 dip may reflect the pandemic, since cuts were hard to anticipate in a year of sudden shocks, though we did not test that explanation. The yield rule is much less stable: its yearly AUC falls as low as 0.459 in 2021, below chance.
+The model is not a product of a few lucky years. It beats the yield rule and the persistence rule in each of the nine test years (Figure~\ref{fig:aucyear}). Its yearly AUC ranges from 0.768 in 2020 to 0.895 in 2019 (all nine years are listed in Appendix~\ref{secA2}). The 2020 dip may reflect the pandemic, since cuts were hard to anticipate in a year of sudden shocks, though we did not test that explanation. 2020 also has the most cuts (170) and the highest hit rate for the flagged 5\% (64.6\%), and many of those cuts had been announced before the June formation date (Section~\ref{sec:data}), which makes it the year in which the nowcasting problem is most likely to matter. The yield rule is much less stable: its yearly AUC falls as low as 0.459 in 2021, below chance.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.75\textwidth]{fig4_auc_by_year}
+\includegraphics[width=0.62\textwidth]{fig4_auc_by_year}
 \caption{Out-of-sample AUC by test year for the main model and four benchmarks.}\label{fig:aucyear}
 \end{figure}
 
-Table~\ref{tab:subperiod} splits the sample. Performance is similar before and after 2022 (0.832 and 0.857), and excluding 2020 raises the pooled AUC (to 0.854). The model's flagged top 5\% cut 46.7\% of the time in 2017--2021 and 50.7\% in 2022--2025.
+Table~\ref{tab:subperiod} splits the sample. Performance is similar in 2017--2021 and 2022--2025 (0.832 and 0.857), and excluding 2020 raises the pooled AUC (to 0.854). The model's flagged top 5\% cut 46.7\% of the time in 2017--2021 and 50.7\% in 2022--2025.
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \caption{Stability of the main model across periods}\label{tab:subperiod}
 \centering\scriptsize\setlength{\tabcolsep}{2.5pt}
 @@t_subperiod@@
 \end{table}
 
-By segment (Table~\ref{tab:segments}), the model works at every company size (AUC 0.809 for small, 0.837 for mid-sized and 0.830 for large companies). Among sectors with enough observations it does best in technology (0.875), industrials (0.833), financial services (0.832) and basic materials (0.826), and worst in consumer cyclical (0.783) and real estate (0.791). Its advantage over the yield rule is smallest in financial services (0.832 against 0.730), where the yield rule does best, and in real estate (0.791 against 0.661). A possible reason for the real estate result, which we did not test, is that real estate trusts distribute most of their income, so differences in yield carry more of the information there.
+By segment (Table~\ref{tab:segments} in Appendix~\ref{secA3}), the model works at every company size (AUC 0.809 for small, 0.837 for mid-sized and 0.830 for large companies). Among sectors with enough observations it does best in technology (0.875), industrials (0.833), financial services (0.832) and basic materials (0.826), and worst in consumer cyclical (0.783) and real estate (0.791). Its advantage over the yield rule is smallest in financial services (0.832 against 0.730), where the yield rule does best, and in real estate (0.791 against 0.661). A possible reason for the real estate result, which we did not test, is that real estate trusts distribute most of their income, so differences in yield carry more of the information there.
 
-\begin{table}[!ht]
-\caption{Out-of-sample AUC by company size and sector}\label{tab:segments}
-\centering\footnotesize\setlength{\tabcolsep}{3pt}
-@@t_segments@@
-\par\smallskip\footnotesize\textit{Note:} Sectors with fewer than 600 test company-years or fewer than 40 cuts are omitted.
-\end{table}
 
 \subsection{What drives the predictions?}\label{sec:drivers}
 
 We measure each feature group's contribution by shuffling it in the test year and recording the fall in AUC, averaged over the nine test years (Table~\ref{tab:importance}, Figure~\ref{fig:importance}). Last year's dividend growth matters most (a drop of 0.091), followed by the prior-year yield and its change (0.069) and the yield level and rank (0.048). Sector (0.017) and size (0.004) matter much less. In line with this, removing sector from the model reduces the pooled AUC only from 0.834 to 0.825, while a model using sector alone reaches 0.539. The variation across years is large: the standard deviation of the dividend-growth drop across the nine years is 0.049.
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \caption{Permutation importance of feature groups for the main model}\label{tab:importance}
 \centering\footnotesize\setlength{\tabcolsep}{3pt}
 @@t_importance@@
 \par\smallskip\footnotesize\textit{Note:} Each group is shuffled jointly 20 times within each test year; entries are mean drops in AUC and their standard deviation across the nine years.
 \end{table}
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.7\textwidth]{fig6_importance}
+\includegraphics[width=0.6\textwidth]{fig6_importance}
 \caption{Permutation importance. Bars show the mean fall in AUC when each feature group is shuffled; whiskers show the standard deviation across test years.}\label{fig:importance}
 \end{figure}
 
 The change in yield has a U-shaped relationship with cuts (Table~\ref{tab:dyld}). Companies whose yield rose most over the past year cut at 15.8\%, against 1.9--3.4\% for the three middle quintiles, and companies whose yield fell most also cut more often (9.1\%). Because dividends are yield times market value, the table can split each change into its price and dividend parts. In the top quintile the median market value fell by 21\% and the median dividend rose by 15\%; 74\% of these company-years saw the market value fall by more than 10\%, but 27\% had a dividend that rose by 50\% or more, which is the signature of a special dividend. The change in yield is therefore not purely a price signal. In the bottom quintile the median market value rose by 36\%, but 25\% of the company-years had already cut their dividend by a quarter or more, so a falling yield there often marks a company in the middle of an adjustment. Within the highest-yield quintile, the effect is stronger still: the cut rate is 39.9\% in the quartile with the biggest yield increase, against 4.0\% in the second quartile. Companies with no prior-year record in the sample (2,041 company-years, or 16\% of the labelled data) cut at 16.4\%, more than twice the 6.6\% rate for those with a record. Of these, 878 belong to 2013, the first year of the panel, when every company lacks a record; the remaining 1,163 are later cases, and they cut at 16.2\%, so the result is not a 2013 artefact. The dataset does not say why these companies appear, but they include companies that recently reached the size threshold or started paying and, among the 1,195 later cases including unlabelled ones, 328 companies that had dropped out of the universe for at least a year and returned. A model that can represent this shape and these interactions has an advantage over the linear scores, which is consistent with logistic regression being weaker than the tree-based models, although a logistic regression given nonlinear terms closes much of the gap.
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \caption{Cut rate by change in yield since the previous June}\label{tab:dyld}
 \centering\scriptsize\setlength{\tabcolsep}{2.5pt}
 @@t_dyld@@
@@ -340,30 +332,25 @@ The change in yield has a U-shaped relationship with cuts (Table~\ref{tab:dyld})
 
 \subsection{Sensitivity to model settings}\label{sec:grid}
 
-Table~\ref{tab:grid} varies the two main tuning choices of the gradient-boosting model, tree depth and the number of iterations. Pooled AUC ranges from 0.814 to 0.834 across nine settings, and our main setting (depth 3, 200 iterations, 0.834) is the best of them. Deeper trees with many iterations are worse (0.814 for depth 4 with 400 iterations), which is consistent with overfitting on a small sample, but no choice changes the conclusion. These nine settings were scored on the test years, so the table documents sensitivity and was not used to choose the main model; because the main setting is also the best one, the main AUC may be slightly optimistic.
+Table~\ref{tab:grid} (Appendix~\ref{secA3}) varies the two main tuning choices of the gradient-boosting model, tree depth and the number of iterations. Pooled AUC ranges from 0.814 to 0.834 across nine settings, and our main setting (depth 3, 200 iterations, 0.834) is the best of them. Deeper trees with many iterations are worse (0.814 for depth 4 with 400 iterations), which is consistent with overfitting on a small sample, but no choice changes the conclusion. These nine settings were scored on the test years, so the table documents sensitivity and was not used to choose the main model; because the main setting is also the best one, the main AUC may be slightly optimistic.
 
-\begin{table}[!ht]
-\caption{Pooled AUC of gradient boosting under alternative settings}\label{tab:grid}
-\centering\footnotesize\setlength{\tabcolsep}{3pt}
-@@t_grid@@
-\end{table}
 
 \subsection{Using the model: flag rules}
 
 An investor will not use a full ranking but will flag the riskiest few percent of names and avoid them. Table~\ref{tab:flag} reports what such rules deliver, pooled over the nine test years, for which the overall cut rate is 7.7\%.
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \caption{Flag rules: cut rates among the riskiest companies each June}\label{tab:flag}
-\centering\scriptsize\setlength{\tabcolsep}{2.5pt}
+\centering\footnotesize\setlength{\tabcolsep}{2.5pt}
 @@t_flag@@
 \par\smallskip\footnotesize\textit{Note:} Lift is the cut rate among flagged companies divided by the overall rate. ``Share of cuts caught'' is the fraction of all cuts that fall in the flagged group. Worst and best year are the lowest and highest yearly cut rates among flagged companies.
 \end{table}
 
 The model's riskiest 5\% (460 company-years, roughly 51 a year) cut 48.5\% of the time, which is 6.3 times the base rate, and it contains 31.4\% of all cuts. Flagging by yield alone gives 32.2\% and 20.8\%. Widening the net to the riskiest 10\% lowers the hit rate to 35.5\% and raises coverage to 45.9\%, against 24.8\% and 32.1\% for yield alone. Figure~\ref{fig:gain} shows the capture curve: flagging 20\% of companies each June catches 65.6\% of all cuts with the model, against 43.5\% with yield alone.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.7\textwidth]{fig5_gain}
+\includegraphics[width=0.55\textwidth]{fig5_gain}
 \caption{Share of all cuts caught as a function of the share of companies flagged each June, pooled over 2017--2025.}\label{fig:gain}
 \end{figure}
 
@@ -371,29 +358,24 @@ The rule is useful but far from perfect. More than half of the flagged names did
 
 \subsection{Calibration}
 
-The model's probabilities are informative but not exact (Figure~\ref{fig:calibration}). In the riskiest decile, where predicted and actual rates matter most, it predicts a 39.7\% probability and 36.0\% of companies cut. The upper-middle of the distribution is too optimistic, for example 7.1\% predicted against 9.1\% actual in the eighth decile and 12.2\% against 15.4\% in the ninth. Here the deciles are formed from the pooled test sample, so the figures differ slightly from the within-June deciles used for returns in Section~\ref{sec:returns}. The Brier score is 0.0575, against 0.0712 for the constant forecast, so the model reduces the average squared error by 19\%.
+The model's probabilities are informative but not exact (Figure~\ref{fig:calibration}). In the riskiest decile, where predicted and actual rates matter most, it predicts a 39.7\% probability and 36.0\% of companies cut. The eighth and ninth deciles are too optimistic (7.1\% predicted against 9.1\% actual, and 12.2\% against 15.4\%). The Brier score is 0.0575, against 0.0712 for the constant forecast, so the model reduces the average squared error by 19\%.
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.55\textwidth]{fig7_calibration}
+\includegraphics[width=0.45\textwidth]{fig7_calibration}
 \caption{Predicted versus actual cut rates by risk decile, pooled 2017--2025.}\label{fig:calibration}
 \end{figure}
 
 \subsection{Robustness to missing labels}\label{sec:missing}
 
-Table~\ref{tab:missing} changes how the 294 unlabelled rows are treated. If all of them are assumed to be cuts, the highest-quintile cut rate rises from 18.4\% to 20.4\% and the top-5\% rate from 35.9\% to 37.5\%. The model's AUC falls from 0.834 to 0.777, and the yield rule's from 0.609 to 0.589. The model's advantage remains large (about 0.19). If they are assumed not to be cuts, the results barely change.
+Table~\ref{tab:missing} (Appendix~\ref{secA3}) changes how the 294 unlabelled rows are treated. If all of them are assumed to be cuts, the highest-quintile cut rate rises from 18.4\% to 20.4\% and the top-5\% rate from 35.9\% to 37.5\%. The model's AUC falls from 0.834 to 0.777, and the yield rule's from 0.609 to 0.589. The model's advantage remains large (about 0.19). If they are assumed not to be cuts, the results barely change.
 
-\begin{table}[!ht]
-\caption{Sensitivity to the 294 missing cut labels}\label{tab:missing}
-\centering\scriptsize\setlength{\tabcolsep}{2.5pt}
-@@t_missing@@
-\end{table}
 
 \subsection{Further checks on the prediction result}\label{sec:checks}
 
-Table~\ref{tab:checks} repeats the walk-forward evaluation under four changes. First, it removes the special-dividend cases (yield of 20\% or more, or a dividend at least twice the previous year's) from both training and testing, 359 of the test company-years. The model's AUC falls from 0.834 to 0.811 and the yield rule's from 0.609 to 0.562, so the ranking result does not rest on these cases and the model's lead over the yield rule actually widens, but the cut rate among the flagged 5\% drops from 48.5\% to 38.2\%. Second, it links companies across years only when the normalised company name is unchanged, which guards against a ticker symbol being reused by a different company (Appendix~\ref{secA1}); 21 lagged links are lost and the AUC is 0.836. Third, it trains only on labels up to year $t-2$, so that no training label depends on a fiscal year that may not yet have been reported in June, including for companies that left the sample; the AUC is 0.829. Fourth, it picks the setting from the nine-setting grid separately in each test year by an inner walk-forward (fit up to $t-2$, validate on $t-1$). The AUC is again 0.829, and the chosen setting varies by year, so the main 0.834 is about 0.005 optimistic. In every case the model stays 0.22 to 0.25 above the yield rule and, where the logistic benchmark is reported, 0.04 to 0.05 above the logistic regression with nonlinear terms.
+Table~\ref{tab:checks} repeats the walk-forward evaluation under four changes. First, it removes the special-dividend cases (yield of 20\% or more, or a dividend at least twice the previous year's) from training and testing, 359 of the test company-years. The AUC falls from 0.834 to 0.811 and the yield rule's from 0.609 to 0.562, so the model's lead over the yield rule widens, but the cut rate among the flagged 5\% drops from 48.5\% to 38.2\%. Second, it links companies across years only when the normalised company name is unchanged, which guards against ticker reuse (Appendix~\ref{secA1}); 21 lagged links are lost and the AUC is 0.836. Third, it trains only on labels up to year $t-2$, so that no training label depends on a fiscal year that may not yet have been reported in June; the AUC is 0.829. Fourth, it picks the setting from the nine-setting grid separately in each test year by an inner walk-forward (fit up to $t-2$, validate on $t-1$). The AUC is again 0.829 and the chosen setting varies by year, so the main 0.834 is about 0.005 optimistic. In every case the model stays 0.22 to 0.25 above the yield rule and, where the logistic benchmark is reported, 0.04 to 0.05 above the logistic regression with nonlinear terms.
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \caption{Prediction results under alternative treatments of the data}\label{tab:checks}
 \centering\scriptsize\setlength{\tabcolsep}{1.5pt}
 @@t_checks@@
@@ -407,16 +389,16 @@ Table~\ref{tab:checks} repeats the walk-forward evaluation under four changes. F
 
 If risk that the model detects were underpriced, returns would fall as predicted risk rises. Table~\ref{tab:deciles} and Figure~\ref{fig:deciles} show no such pattern. Actual cut rates rise sharply with predicted risk, from 1.1\% in the lowest decile to 35.7\% in the highest, so the sort works as intended. Excess returns do not follow. The safest decile has an average excess return of $-2.2$ points and the riskiest decile has $+1.4$ points. The spread between the riskiest and the safest decile averages $+4.0$ points a year but is not statistically distinguishable from zero ($t=0.63$ over nine years) and is positive in only four of the nine years.
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \caption{Returns by decile of predicted cut risk (all companies, 2017--2025)}\label{tab:deciles}
 \centering\scriptsize\setlength{\tabcolsep}{2.5pt}
 @@t_deciles@@
 \par\smallskip\footnotesize\textit{Note:} Deciles are formed within each June from the model's predicted cut probability. Decile means are pooled over company-years. The spread in the text is the average of the nine yearly differences between decile 10 and decile 1, which is why it (+4.0) is not the difference of the two pooled means (+3.7). The $t$-statistic uses the nine yearly spreads.
 \end{table}
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{fig8_deciles}
+\includegraphics[width=0.85\textwidth]{fig8_deciles}
 \caption{Actual cut rate (a) and mean excess return (b) by decile of predicted cut risk.}\label{fig:deciles}
 \end{figure}
 
@@ -426,9 +408,9 @@ The point estimates run opposite to what an underpricing story would produce, bu
 
 Table~\ref{tab:fm} reports averages of yearly cross-sectional regressions. None of the coefficients is significant. For all companies, the coefficient on the predicted-risk rank is $+1.0$ points (standard error 6.1) when it is the only regressor, and $+3.3$ (6.9) after controlling for yield rank and size rank. Within the highest-yield quintile the signs are the same (+5.2 and +9.6) and the standard errors even larger (10.7 and 13.0). The largest coefficient in magnitude is the yield rank within the highest quintile when all three regressors are included ($-26.9$, $t=-1.4$): among very high yielders, the highest yields earned lower excess returns than the merely high ones. With nine yearly observations the 5\% critical value is about 2.3, so this coefficient falls well short of conventional significance, and we regard it only as a hypothesis for future work.
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \caption{Average cross-sectional regression coefficients on predicted risk, yield and size ranks}\label{tab:fm}
-\centering\scriptsize\setlength{\tabcolsep}{2.5pt}
+\centering\footnotesize\setlength{\tabcolsep}{2.5pt}
 @@t_fm@@
 \par\smallskip\footnotesize\textit{Note:} The dependent variable is the winsorised excess return (percentage points). Regressors are within-year percentile ranks (0 to 1), so a coefficient is the return difference between the highest- and lowest-ranked company. Standard errors are the standard deviation of the nine yearly coefficients divided by 3.
 \end{table}
@@ -437,22 +419,22 @@ Table~\ref{tab:fm} reports averages of yearly cross-sectional regressions. None 
 
 Table~\ref{tab:portfolios} and Figure~\ref{fig:avoid} contain the central return test. The plain highest-yield quintile had an average excess return of $-1.28$ points a year (equally weighted). Excluding the companies the model flags (the riskiest 30\% within Q5) moves that to $-1.81$, a change of $-0.53$ points, and the flagged companies on their own earned $-0.07$, better than the companies we kept. The 95\% $t$-interval for the change is $-3.06$ to $+2.00$ ($t=-0.48$), and with a standard deviation of 3.3 points across the nine yearly differences the minimum detectable effect is 3.5 points a year. That figure uses the sample standard deviation and treats the years as independent, so it is only a rough guide. The highest-yield quintile beat its size peers in four of nine years and the version without flagged companies in five of nine; neither is distinguishable from chance. Two simple rules that need no model did better in point estimate than the model: removing companies that yielded 10\% or more gave $-0.90$ and removing companies that had cut the year before gave $-0.92$. We did not test those differences, which are as small relative to the noise as the model's. The lowest-yield quintile had the best record (+1.98 points a year, five years of nine).
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \caption{Equally weighted portfolios, excess return against size peers, 2017--2025}\label{tab:portfolios}
 \centering\scriptsize\setlength{\tabcolsep}{2.5pt}
 @@t_portfolios@@
 \par\smallskip\footnotesize\textit{Note:} ``Model-flagged'' means the 30\% of Q5 companies with the highest predicted cut probability in each June. Standard deviation is over the nine yearly means.
 \end{table}
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.8\textwidth]{fig9_avoidance_by_year}
+\includegraphics[width=0.7\textwidth]{fig9_avoidance_by_year}
 \caption{Excess return of the highest-yield quintile with and without the model-flagged 30\%, by formation year.}\label{fig:avoid}
 \end{figure}
 
 The year-by-year picture (Table~\ref{tab:portfolioyears}) shows why the difference is small and inconclusive. The two portfolios move together because they share about 70\% of their holdings, and the difference between them ranges from $-6.9$ points (2020) to $+3.9$ (2024). The yearly swings in the underlying returns, with a standard deviation of 11.9 points, dwarf any plausible benefit.
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \caption{Excess return by formation year (percentage points)}\label{tab:portfolioyears}
 \centering\footnotesize\setlength{\tabcolsep}{3pt}
 @@t_portfolio_years@@
@@ -461,9 +443,9 @@ The year-by-year picture (Table~\ref{tab:portfolioyears}) shows why the differen
 
 \subsection{How sensitive is the result to the design?}
 
-Table~\ref{tab:sensitivity} varies the exclusion fraction from 10\% to 50\% and weights holdings either equally or by market value. The change in excess return relative to the plain quintile ranges from $-1.24$ to $+0.26$ points. Only two of the ten cells are positive (value-weighted, 30\% and 40\% excluded, +0.26 and +0.13), and all of the 95\% intervals contain zero. Excluding more names tends to make the equally weighted result worse, not better: with half of the highest-yield names removed, the portfolio falls by 1.2 points. The sign is therefore not stable across the exclusion share and weighting. That is what one would see if there were no effect, but also if there were a modest effect hidden by noise: the intervals run from about $-3$ to $+2$ points for the main cases and are wider for the larger exclusions.
+Table~\ref{tab:sensitivity} varies the exclusion fraction from 10\% to 50\% and weights holdings either equally or by market value. The change in excess return relative to the plain quintile ranges from $-1.24$ to $+0.26$ points. Only two of the ten cells are positive (value-weighted, 30\% and 40\% excluded, +0.26 and +0.13), and all of the 95\% intervals contain zero. Excluding more names tends to make the equally weighted result worse, not better: with half of the highest-yield names removed, the portfolio falls by 1.2 points. The sign is therefore not stable across the exclusion share and weighting. That is what one would see with no effect, but also with a modest effect hidden by noise: the intervals run from about $-3$ to $+2$ points for the main cases.
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \caption{Sensitivity of the avoidance result to the exclusion share and weighting scheme}\label{tab:sensitivity}
 \centering\scriptsize\setlength{\tabcolsep}{2.5pt}
 @@t_sensitivity@@
@@ -472,28 +454,23 @@ Table~\ref{tab:sensitivity} varies the exclusion fraction from 10\% to 50\% and 
 
 Excess return against size peers is not adjusted for sector or style, and the highest-yield quintile is about half real estate and financial companies. Table~\ref{tab:sectoradj} repeats the main comparison after subtracting from each company's excess return the average excess return of all companies in its sector and June. The equally weighted change turns from $-0.53$ to $+0.30$ points (interval $-1.70$ to $+2.31$, $t=0.35$) and the value-weighted change from $+0.26$ to $+0.87$ (interval $-0.43$ to $+2.18$, $t=1.54$). The sign now favours avoidance, but nothing approaches significance, which confirms that the sign of the point estimate is not informative here. A factor-model adjustment (for example against the Fama--French factors) would be more standard, but with nine annual portfolio returns such a regression has too few degrees of freedom to be meaningful, and the dataset contains no factor data.
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \caption{Avoidance test with and without a sector adjustment}\label{tab:sectoradj}
-\centering\scriptsize\setlength{\tabcolsep}{2.5pt}
+\centering\footnotesize\setlength{\tabcolsep}{2.5pt}
 @@t_sector_adj@@
 \par\smallskip\footnotesize\textit{Note:} Flagged companies are the riskiest 30\% of the highest-yield quintile in each June. ``Raw'' is excess return against size peers. Sector adjustment subtracts the mean excess return of all companies in the same sector and June. Intervals are 95\% $t$-intervals from the nine yearly differences.
 \end{table}
 
 \subsection{What the flagged companies look like}
 
-Table~\ref{tab:profile} compares the flagged and unflagged companies in the highest-yield quintile. Flagged companies have higher yields (median 7.6\% against 5.1\%), are smaller (median market value \$3.0 billion against \$3.8 billion), and are less likely to be real estate or financial companies (31\% against 62\%). They cut at 38.8\%, against 7.4\% for the rest. Their mean excess return, $-0.16$ points, is not worse than that of the unflagged group ($-1.67$ points). These are means over pooled company-years; the figures in Table~\ref{tab:portfolios} ($-0.07$ and $-1.81$) are means of the nine yearly portfolio averages, which weight each year equally, so the two sets differ slightly.
+Table~\ref{tab:profile} (Appendix~\ref{secA3}) compares the flagged and unflagged companies in the highest-yield quintile. Flagged companies have higher yields (median 7.6\% against 5.1\%), are smaller (median market value \$3.0 billion against \$3.8 billion), and are less likely to be real estate or financial companies (31\% against 62\%). They cut at 38.8\%, against 7.4\% for the rest. Their mean excess return, $-0.16$ points, is not worse than that of the unflagged group ($-1.67$ points). These are means over pooled company-years; the figures in Table~\ref{tab:portfolios} ($-0.07$ and $-1.81$) are means of the nine yearly portfolio averages, which weight each year equally, so the two sets differ slightly.
 
-\begin{table}[!ht]
-\caption{Characteristics of flagged and unflagged companies within the highest-yield quintile}\label{tab:profile}
-\centering\scriptsize\setlength{\tabcolsep}{2.5pt}
-@@t_flagged_profile@@
-\end{table}
 
 \subsection{A hindsight check}
 
-A final calculation uses the outcome itself, so it cannot be traded on, but it shows why predicting cuts need not predict returns. Table~\ref{tab:hindsight} compares companies in the highest-yield quintile that went on to cut with those that did not. Over all years, cutters earned more (a mean return of 20.2\% against 9.8\%), which is the opposite of what one would expect. The result is driven entirely by June 2020: the 79 cutters in that formation year rebounded by about 84\% after the pandemic sell-off. Excluding 2020, raw returns are similar (7.4\% for cutters and 6.7\% for non-cutters) and cutters trail size peers by about 1.6 points more (excess return of $-3.0$ against $-1.4$). The exclusion of 2020 was chosen after seeing the full-sample result, which is why both versions are shown, and the gap was not tested. The table also conditions on the outcome, and that matters for how it is read. A cut is bad news that arrives after June, so even if the market had priced the probability of a cut correctly, companies that turned out to cut would on average earn less than those that did not. A shortfall for cutters is therefore what correct pricing predicts, and it cannot show that the risk was under-priced. The relevant question is whether companies the model flags earn less than their price implies, and that is what the portfolio tests above address.
+A final calculation uses the outcome itself, so it cannot be traded on, but it shows why predicting cuts need not predict returns. Table~\ref{tab:hindsight} compares companies in the highest-yield quintile that went on to cut with those that did not. Over all years, cutters earned more (a mean return of 20.2\% against 9.8\%), which is the opposite of what one would expect. The result is driven entirely by June 2020: the 79 cutters in that formation year rebounded by about 84\% after the pandemic sell-off. Excluding 2020, raw returns are similar (7.4\% for cutters and 6.7\% for non-cutters) and cutters trail size peers by about 1.6 points more (excess return of $-3.0$ against $-1.4$). The exclusion of 2020 was chosen after seeing the full-sample result, so both versions are shown; the gap was not tested. The table also conditions on the outcome, and that matters for how it is read. Part of the price reaction to a cut arrives after June, so even if the market had priced the probability of a cut correctly, companies that turned out to cut would on average earn less than those that did not. Cuts announced before June fall outside the return window, so only later announcements produce this effect. A shortfall for cutters is therefore what correct pricing predicts, and it cannot show that the risk was under-priced. The relevant question is whether companies the model flags earn less than their price implies, and that is what the portfolio tests above address.
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \caption{Returns of highest-yield companies that did and did not cut (hindsight)}\label{tab:hindsight}
 \centering\scriptsize\setlength{\tabcolsep}{2.5pt}
 @@t_hindsight@@
@@ -505,59 +482,56 @@ A final calculation uses the outcome itself, so it cannot be traded on, but it s
 
 \subsection{Why predictable cuts did not yield predictable returns}
 
-The combined picture is that the model identifies which companies will cut but this knowledge was not rewarded in returns that we could detect. Three explanations fit the evidence, and our data cannot separate them.
+The combined picture is that the model identifies which companies will cut but this knowledge was not rewarded in returns that we could detect. Four explanations fit the evidence, and our data cannot separate them.
 
-The first is that prices already reflect the risk. A high yield is a price signal: when the price falls, the yield rises. Table~\ref{tab:dyld} shows that the change in yield is also a dividend signal, since a quarter of the largest rises come from dividends that jumped, and the largest falls include companies that had already cut. The model's strongest inputs, last year's dividend growth and the level and change of the yield, are therefore a mixture of price and dividend information. If investors have already marked down companies whose yields have jumped, a model that reads those same signals identifies cut risk without identifying a mispricing. The hindsight table cannot settle the question, because it conditions on the realised outcome (above), and we draw no conclusion from it either way.
+The first is timing. The return window starts at the June formation date, but the cut window usually starts earlier (Section~\ref{sec:data}). Cuts announced between the start of the fiscal year and June, and the price falls that came with them, are already behind an investor who forms the portfolio in June, so avoiding the flagged companies cannot avoid those losses. The 2020 test year has the most cuts and the highest hit rate, and many of its cuts were announced before formation. Timing may be the largest reason for the null result, but we cannot size it, because the file has no year-end or announcement dates.
 
-The second is that the market may not be pricing the risk correctly but that a nine-year sample cannot show it. The highest-yield quintile's excess return has a standard deviation of nearly 12 points a year, and the $t$-interval for the avoidance effect is about $\pm 2.5$ points around the estimate. A test at the 5\% level with 80\% power would only detect a true improvement of about 3.5 points a year or more. Smaller gains, which would still matter to a professional investor, are invisible here, and so are losses of the same size.
+The second is that prices already reflect the risk. A high yield is a price signal: when the price falls, the yield rises. Table~\ref{tab:dyld} shows that the change in yield is also a dividend signal, since a quarter of the largest rises come from dividends that jumped, and the largest falls include companies that had already cut. The model's strongest inputs, last year's dividend growth and the level and change of the yield, are therefore a mixture of price and dividend information. If investors have already marked down companies whose yields have jumped, a model that reads those same signals identifies cut risk without identifying a mispricing. The hindsight table cannot settle the question, because it conditions on the realised outcome (above), and we draw no conclusion from it either way.
 
-The third is that a cut may carry two different messages. Some cuts are the end of a long decline, but others are one-off adjustments by firms that return to growth, as the literature suggests \citep{benartzi1997}. A rebound after a cut would offset the lost income in total return. Our binary label does not distinguish between the two.
+The third is that the market may not be pricing the risk correctly but that a nine-year sample cannot show it. The highest-yield quintile's excess return has a standard deviation of nearly 12 points a year, and a test at the 5\% level with 80\% power would only detect a true improvement of about 3.5 points a year or more. Smaller gains, which would still matter to a professional investor, are invisible here, and so are losses of the same size.
+
+The fourth is that a cut may carry two different messages. Some cuts are the end of a long decline, but others are one-off adjustments by firms that return to growth, as the literature suggests \citep{benartzi1997}. A rebound after a cut would offset the lost income in total return. Our binary label does not distinguish between the two.
 
 \subsection{Implications}
 
-For an investor who values the dividend stream itself, the results are encouraging, with a caveat. A simple model built from yield, its change, last year's dividend growth and size can warn of a threatened income stream much better than yield alone: flagging the riskiest 5\% each June gave a cut rate of 48\%, more than six times the base rate. Part of that rate reflects special dividends that are mechanically followed by a ``cut'' (38\% without them), and a one-variable rule on the size of last year's yield change already captures much of the gain over ranking by yield. For an investor who cares only about total return, the evidence provides no support for using such a screen to improve a high-yield portfolio. The lowest-yield quintile earned better excess returns than the highest-yield quintile and also had a lower cut rate (7.9\% against 18.4\%), although that comparison is not adjusted for risk or sector, and the two groups are very different kinds of company.
+For an investor who values the dividend stream itself, the results are encouraging, with a caveat. A simple model built from yield, its change, last year's dividend growth and size can warn of a threatened income stream much better than yield alone: flagging the riskiest 5\% each June gave a cut rate of 48\%, more than six times the base rate (38\%, about five times, without special dividends). Part of the warning is also a nowcast of cuts already under way, and a one-variable rule on the size of last year's yield change already captures much of the gain over ranking by yield. For an investor who cares only about total return, the evidence provides no support for using such a screen to improve a high-yield portfolio. The lowest-yield quintile earned better excess returns than the highest-yield quintile and also had a lower cut rate (7.9\% against 18.4\%), although that comparison is not adjusted for risk or sector, and the two groups are very different kinds of company.
 
-For researchers, the results highlight the need to separate prediction from performance. A model with good discrimination (AUC 0.83) and good calibration can still fail to produce a detectable economic result, and a paper that reports only the first could easily be read as implying the second. The comparison with simple benchmarks matters as well: against a linear logistic regression the flexible model looks far better (0.083 AUC points) than it does against a logistic regression that is allowed the same nonlinearities (0.039). We also show that a small, free dataset allows a thorough out-of-sample analysis, and that the main gains come from simple variables used in the right functional form, rather than from a large feature set.
-
-For data providers, the results suggest where additional variables would help most: the model is limited by features that capture only price-based information. Payout ratios, cash flow coverage, leverage and earnings revisions would let a model separate firms whose price drop reflects an overreaction from those with a real deterioration in their ability to pay.
+For researchers, the results highlight the need to separate prediction from performance. A model with good discrimination (AUC 0.83) and good calibration can still fail to produce a detectable economic result, and a paper that reports only the first could easily be read as implying the second. The comparison with simple benchmarks matters as well: against a linear logistic regression the flexible model looks far better (0.083 AUC points) than it does against a logistic regression that is allowed the same nonlinearities (0.039). The main gains also come from simple variables used in the right functional form, not from a large feature set.
 
 \subsection{Relation to earlier work}
 
-Our results complement studies that find dividend cuts and omissions informative about earnings and followed by price drift \citep{healy1988,michaely1995}. Those studies sort on the announcement. We sort on the information available before the announcement, at the point where an investor would have to decide, and the question is whether the anticipated cut is priced. Their results do not conflict with ours: drift after an announced omission is a different object than the return to avoiding a firm months in advance.
+Our results complement studies that find dividend cuts and omissions informative about earnings and followed by price drift \citep{healy1988,michaely1995}. Those studies sort on the announcement. We sort on the information available in June, which precedes the announcement for some cuts but not for those already announced earlier in the fiscal year (Section~\ref{sec:data}), and the question is whether the anticipated cut is priced. Their results do not conflict with ours: drift after an announced omission is a different object than the return to avoiding a firm in June, when some of the cuts have already happened.
 
 %% ------------------------------------------------------------------------------------------
 \section{Limitations}\label{sec:limits}
 
 \begin{itemize}
-\item \textbf{Short history.} There are only nine out-of-sample years. Statistical power for the return tests is low: the minimum detectable effect for the main avoidance comparison is about 3.5 points a year, computed from the sample standard deviation of nine yearly differences and assuming they are independent, and the intervals in Section~\ref{sec:returns} are wide. Several years (2019--2022 and 2025) have large swings in the highest-yield group's returns. The portfolio results should be read as inconclusive about whether avoidance ever helps, not as evidence that it does not.
+\item \textbf{Short history.} There are only nine out-of-sample years, so power for the return tests is low: the minimum detectable effect for the main avoidance comparison is about 3.5 points a year (computed from nine yearly differences, assumed independent). The portfolio results are inconclusive about whether avoidance ever helps; they are not evidence that it does not.
 \item \textbf{Few features.} The dataset has no accounting ratios, payout ratios, leverage or analyst data. Past returns, which we tested, add little. The AUC we report is likely to be a lower bound on what a model with fundamentals could achieve, and any conclusion about returns applies to a model that sees mainly prices.
-\item \textbf{Label construction.} The cut label is based on total cash paid, so it marks the end of special dividends and share-count changes as well as policy decisions. Our screens (yield of 20\% or more, or a dividend at least twice the previous year's) remove the clearest special dividends and lower the extreme-group cut rates noticeably (Table~\ref{tab:special}), but they do not explain the 2013 peak, and smaller specials, first-year specials and share-count effects cannot be identified.
+\item \textbf{Label construction.} The cut label is based on total cash paid, so it marks the end of special dividends and share-count changes as well as policy decisions. Our screens (yield of 20\% or more, or a dividend at least twice the previous year's) remove the clearest special dividends and lower the extreme-group cut rates (Table~\ref{tab:special}), but smaller specials, first-year specials and share-count effects cannot be identified.
 \item \textbf{Missing labels.} 294 company-years have no label. The sensitivity test is reassuring about ranking quality but cannot recover the true cut rates.
+\item \textbf{Timing of the label.} The cut window begins with the fiscal year after the latest annual report, so for most companies it is partly or wholly over by the formation date, and the file has no year-end or announcement dates with which to measure how much. The AUC, the hit rates and the avoidance results describe the identification of cuts that may already be under way, and a strategy built on June information could not have avoided the price falls that came before those announcements. A dataset with announcement dates would allow a clean forecast.
 \item \textbf{Timing of the dividend features.} Dividend growth and last year's cut flag are recovered from yield and market value, and reproduce the provider's lagged flag for 99.87\% of company-years, so we treat them as public in June. The remaining 0.13\% (14 company-years) and any company whose fiscal year ends late are not checked individually, and the label of a company that left the sample before June cannot be checked at all. Training only to year $t-2$ lowers the AUC from 0.834 to 0.829 (Section~\ref{sec:checks}). The recovery assumes that the provider's yield uses the latest annual report available in June; we cannot verify the reporting dates.
 \item \textbf{Selected universe.} The sample contains only large US companies that paid a dividend and filed a 10-K. Results may differ for smaller companies, other countries and non-payers.
 \item \textbf{No costs or taxes.} Returns ignore trading costs, taxes and the cost of holding less liquid stocks. Including them would reduce the apparent value of any strategy.
 \item \textbf{Secondary data.} We rely on the provider's construction of yields, returns and cut labels and have not verified them against the original filings. Our replication reproduces the provider's tables from its own file but does not audit the file.
 \item \textbf{Dependence in the bootstrap.} Companies in the same June share market conditions and the same company appears in several years. Resampling whole companies leaves the AUC interval almost unchanged, while resampling whole years roughly doubles its width; both are reported. With only nine years the year-based interval is itself approximate, and yearly AUCs are in Table~\ref{tab:testyears}.
 \item \textbf{Risk adjustment.} Excess returns are measured against size peers, with a sector adjustment as one robustness check. We do not estimate factor-model alphas, because nine annual observations are too few and the dataset has no factor returns.
-\item \textbf{Hyperparameter provenance.} The main model's configuration was not changed during the analysis, but we cannot document that it was fixed before test results were seen, and it is the best of the nine settings in Table~\ref{tab:grid}. If it was selected after seeing the grid, the resulting optimism in the pooled AUC is about 0.005, the difference between the main setting and a selection made inside the walk-forward (Section~\ref{sec:checks}), and is bounded by the 0.020 gap between the best and the worst setting.
-\item \textbf{Data features.} The universe contains only current dividend payers, so companies that eliminate a dividend disappear from later years, and returns appear capped at 1,000\%.
-\item \textbf{Multiple comparisons.} We report many specifications (ten sensitivity cells, four sector-adjusted cells, ten regression coefficients and several robustness rows) and apply no correction. None of the return results is significant at the 5\% level even before any correction, so correcting would not change the conclusion; the one-sided reading of the point estimates is not supported either.
+\item \textbf{Hyperparameter provenance.} We cannot document that the main configuration was fixed before test results were seen, and it is the best of the nine settings in Table~\ref{tab:grid}. If it was chosen after seeing them, the optimism in the pooled AUC is about 0.005, the gap to a choice made inside the walk-forward (Section~\ref{sec:checks}), and at most 0.020, the gap between the best and worst setting.
+\item \textbf{Multiple comparisons.} We report many specifications and apply no correction. None of the return results is significant at the 5\% level even without one, so correcting would not change the conclusion.
 \end{itemize}
 
 %% ------------------------------------------------------------------------------------------
 \section{Conclusion}\label{sec:conclusion}
 
-The highest-yielding large US stocks cut their dividends far more often than the rest, and we confirm that the headline numbers in a public dataset hold up when recomputed from the raw file. A model trained only on earlier years could pick out likely cutters much better than ranking by yield: an AUC of 0.83 against 0.61, with the riskiest 5\% of companies cutting more than six times as often as the average. The strongest predictors were last year's dividend growth, which can be recovered from yield and market value, and the level of the yield and how much it had moved over the past year; the signal was stable across years, sectors and company sizes. Most of the advantage over ranking by yield is available from simple variables: the size of last year's change in yield alone gives an AUC of 0.71, and a logistic regression with nonlinear terms reaches 0.80, so the further gain from a flexible learner is real but modest (0.04). The extreme-group cut rates are inflated by special dividends.
+The highest-yielding large US stocks cut their dividends far more often than the rest, and we confirm that the headline numbers in a public dataset hold up when recomputed from the raw file. A model trained only on earlier years could pick out likely cutters much better than ranking by yield: an AUC of 0.83 against 0.61 (0.81 without special-dividend cases), with the riskiest 5\% of companies cutting more than six times as often as the average (about five times without special dividends). Part of this is a nowcast, because the cut window can start before the June formation date. The strongest predictors were last year's dividend growth, which can be recovered from yield and market value, and the level of the yield and how much it had moved over the past year; the signal was stable across years, sectors and company sizes. Most of the advantage over ranking by yield is available from simple variables: the size of last year's change in yield alone gives an AUC of 0.71, and a logistic regression with nonlinear terms reaches 0.80, so the further gain from a flexible learner is real but modest (0.04). The extreme-group cut rates are inflated by special dividends, which the tests without special-dividend cases remove.
 
-These predictions did not turn into a visible trading advantage. Removing the flagged companies from the highest-yield quintile changed excess returns by $-0.53$ points a year, with an interval of about $-3.1$ to $+2.0$ points, and the smallest effect the test could reliably detect is about 3.5 points a year. The riskiest decile of predicted cut risk did not earn lower returns than the safest, regression coefficients on predicted risk were not significant, and the sign of the avoidance effect flips when returns are adjusted for sector. The evidence is therefore consistent with cut risk being priced in, but it is equally consistent with a modest unpriced effect that nine years of data cannot reveal, and we do not claim to have distinguished the two.
+These predictions did not turn into a visible trading advantage. Removing the flagged companies from the highest-yield quintile changed excess returns by $-0.53$ points a year, with an interval of about $-3.1$ to $+2.0$ points, and the smallest effect the test could reliably detect is about 3.5 points a year. The riskiest decile of predicted cut risk did not earn lower returns than the safest, regression coefficients on predicted risk were not significant, and the sign of the avoidance effect flips when returns are adjusted for sector. The evidence is therefore consistent with cut risk being priced in, or with many cuts and their price falls having already happened before the June formation date, but it is equally consistent with a modest unpriced effect that nine years of data cannot reveal, and we do not claim to have distinguished the two.
 
-Future work should add fundamentals such as payout ratios, cash-flow coverage and leverage, extend the sample to more years and to other markets, treat the size of the cut and not just its occurrence, and test whether signals that combine price-based risk with fundamental deterioration separate firms whose prices have overreacted from those whose dividends are at real risk.
+Future work should add fundamentals such as payout ratios, cash-flow coverage and leverage, use announcement dates so that the forecast is made before the cut, extend the sample to more years and other markets, and treat the size of the cut as well as its occurrence.
 
 %% ------------------------------------------------------------------------------------------
 \backmatter
-
-\bmhead{Supplementary information}
-The analysis scripts that generate every table and figure are described under Code availability. The dataset itself is available from the provider (see Data availability).
 
 \bmhead{Acknowledgements}
 The author thanks Dr.~Lidwin Kenneth Michael for setting the research task, Dr.~Prakash Kalingrao Aithal for guidance throughout the work, and Quotelinks Research for making the dataset openly available.
@@ -582,7 +556,7 @@ The author thanks Dr.~Lidwin Kenneth Michael for setting the research task, Dr.~
 
 Table~\ref{tab:variables} lists the variables used in the analysis. All features are computed from the provider's file; no external data are used.
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \caption{Variables and features}\label{tab:variables}
 \centering\footnotesize\setlength{\tabcolsep}{3pt}
 \begin{tabular}{p{3.6cm}p{8.4cm}}
@@ -605,17 +579,47 @@ Excess return $e_{i,t}$ & Twelve-month return minus the average return of size-m
 \end{tabular}
 \end{table}
 
-Ticker symbols are used to link a company across years. In the file, 45 of 1,760 symbols appear under more than one company name, and 272 symbols have gaps (a year in which the company is absent from the universe, for example because its market value fell below one billion dollars). Most name changes are renames of the same company, such as a merger or a change of legal name, and cannot be told apart from true reuse of a ticker symbol by a different company using the file alone; ten symbols are genuine reuses by different companies (AA, COR, GEN, LSI, SR, TT, WTW, IR, HR and DOC). Table~\ref{tab:checks} therefore reports a strict version that discards every lagged value whose normalised previous-year company name differs (21 links, where the normalisation ignores case, punctuation and legal suffixes such as ``Inc.'' or ``Corp.''); the results are essentially unchanged. Three company-years (2016--2018) carry the same company name, TCF Financial Corp, under two different tickers, apparently a consequence of a merger; they are distinct tickers and we left them as they are.
+Ticker symbols are used to link a company across years. In the file, 45 of 1,760 symbols appear under more than one company name, and 272 symbols have gaps (a year in which the company is absent from the universe, for example because its market value fell below one billion dollars). Most name changes are renames of the same company and cannot be told apart from true reuse of a ticker by a different company using the file alone; ten symbols are genuine reuses (AA, COR, GEN, LSI, SR, TT, WTW, IR, HR and DOC). Table~\ref{tab:checks} therefore reports a strict version that discards every lagged value whose normalised previous-year company name differs (21 links, where the normalisation ignores case, punctuation and legal suffixes such as ``Inc.'' or ``Corp.''); the results are essentially unchanged.
 
 \section{Results by test year}\label{secA2}
 
 Table~\ref{tab:testyears} gives, for each test year, the number of labelled company-years and cuts, the out-of-sample AUC of the main model and the benchmarks, and the cut rate among the model's riskiest 5\% of companies.
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \caption{Out-of-sample results by test year}\label{tab:testyears}
 \centering\scriptsize\setlength{\tabcolsep}{2.5pt}
 @@t_testyears@@
 \end{table}
+
+\section{Further tables}\label{secA3}
+
+The tables below support Sections~\ref{sec:stability}, \ref{sec:grid}, \ref{sec:missing} and~\ref{sec:returns}.
+
+\begin{table}[!htbp]
+\caption{Pooled AUC of gradient boosting under alternative settings}\label{tab:grid}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+@@t_grid@@
+\end{table}
+
+\begin{table}[!htbp]
+\caption{Out-of-sample AUC by company size and sector}\label{tab:segments}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+@@t_segments@@
+\par\smallskip\footnotesize\textit{Note:} Sectors with fewer than 600 test company-years or fewer than 40 cuts are omitted.
+\end{table}
+
+\begin{table}[!htbp]
+\caption{Sensitivity to the 294 missing cut labels}\label{tab:missing}
+\centering\scriptsize\setlength{\tabcolsep}{2.5pt}
+@@t_missing@@
+\end{table}
+
+\begin{table}[!htbp]
+\caption{Characteristics of flagged and unflagged companies within the highest-yield quintile}\label{tab:profile}
+\centering\scriptsize\setlength{\tabcolsep}{2.5pt}
+@@t_flagged_profile@@
+\end{table}
+
 
 \end{appendices}
 

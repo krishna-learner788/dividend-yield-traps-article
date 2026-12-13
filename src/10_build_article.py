@@ -65,7 +65,17 @@ if pages and not errs:
     SUB.mkdir()
     for name in ["manuscript.tex", "manuscript.bbl", "references.bib", "sn-jnl.cls", "sn-basic.bst"]:
         shutil.copy(BUILD / name, SUB / name)
-    for f in (ART / "figures").glob("*.pdf"):
-        shutil.copy(f, SUB / f.name)
+    # figure files are renamed Fig1.pdf, Fig2.pdf, ... in order of appearance (Springer's naming), and the
+    # \includegraphics calls in the submission copy are rewritten to match; the working files keep their names
+    order = []
+    for nm in re.findall(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", out):
+        if nm not in order:
+            order.append(nm)
+    sub_tex = (SUB / "manuscript.tex").read_text(encoding="utf-8")
+    for i, nm in enumerate(order, 1):
+        src_f = ART / "figures" / (nm if nm.endswith(".pdf") else nm + ".pdf")
+        shutil.copy(src_f, SUB / f"Fig{i}.pdf")
+        sub_tex = re.sub(r"(\\includegraphics(?:\[[^\]]*\])?\{)" + re.escape(nm) + r"\}", lambda m, i=i: m.group(1) + f"Fig{i}" + "}", sub_tex)
+    (SUB / "manuscript.tex").write_text(sub_tex, encoding="utf-8")
     shutil.make_archive(str(ART / "Dividend_yield_traps_submission_source"), "zip", SUB)
     print("refreshed manuscript PDF, submission folder and zip")

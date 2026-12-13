@@ -25,6 +25,7 @@ from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
+matplotlib.rcParams["pdf.fonttype"] = 42       # embed TrueType fonts (Type 3 fonts are rejected by some journals)
 import matplotlib.pyplot as plt
 import re
 
@@ -150,6 +151,16 @@ def walk_forward(d, only=None, lag=1):
     return pd.concat(scored, ignore_index=True)
 
 
+def top_k_hits(g, col, k):
+    """Expected number of positives among the k highest scores in g. Companies tied at the cut-off score are
+    treated as equally likely to be chosen, so the answer does not depend on how the sort breaks ties
+    (matters for the persistence rule, which only takes the values 0 and 1)."""
+    sc = g[col].to_numpy(); y = g[LABEL].to_numpy()
+    thr = np.sort(sc)[::-1][k - 1]
+    above, tied = sc > thr, sc == thr
+    return y[above].sum() + (k - above.sum()) * y[tied].mean()
+
+
 def evaluate(s):
     cols = [c for c in s.columns if c.startswith("s_")]
     lab = s.dropna(subset=[LABEL])
@@ -163,7 +174,7 @@ def evaluate(s):
         hit = []
         for t, g in lab.groupby("yr"):
             k = max(int(round(0.05 * len(g))), 1)
-            hit.append(g.sort_values(c, ascending=False).head(k)[LABEL].mean())
+            hit.append(top_k_hits(g, c, k) / k)
         rows.append(dict(strategy=c[2:], pooled_auc=roc_auc_score(lab[LABEL], lab[c]),
                          mean_year_auc=np.nanmean(list(aucs.values())),
                          min_year_auc=np.nanmin(list(aucs.values())),
