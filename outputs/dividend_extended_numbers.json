@@ -30,87 +30,172 @@
    "Large": 15.5
   }
  },
- "grid_min": 0.79,
- "grid_max": 0.809,
+ "grid_min": 0.814,
+ "grid_max": 0.834,
  "auc_ci": {
   "auc_company": [
-   0.789,
-   0.808,
-   0.825
+   0.816,
+   0.834,
+   0.849
   ],
   "auc_year": [
-   0.782,
-   0.81,
-   0.847
+   0.8,
+   0.837,
+   0.87
   ],
   "gap_yield_company": [
-   0.167,
-   0.197,
-   0.231
+   0.193,
+   0.223,
+   0.257
   ],
   "gap_yield_year": [
-   0.118,
-   0.204,
-   0.286
+   0.131,
+   0.23,
+   0.327
   ],
   "gap_logit_company": [
-   0.092,
-   0.114,
-   0.136
+   0.066,
+   0.083,
+   0.101
   ],
   "gap_logit_year": [
-   0.065,
-   0.115,
-   0.175
+   0.054,
+   0.083,
+   0.119
   ],
   "gap_logit_nl_company": [
-   0.007,
-   0.024,
-   0.04
+   0.025,
+   0.039,
+   0.053
   ],
   "gap_logit_nl_year": [
-   0.006,
    0.025,
-   0.058
+   0.039,
+   0.062
   ],
   "gap_absdyld_company": [
-   0.073,
-   0.1,
-   0.129
+   0.099,
+   0.125,
+   0.153
   ],
   "gap_absdyld_year": [
-   0.062,
-   0.103,
-   0.171
+   0.08,
+   0.131,
+   0.195
+  ],
+  "gap_nodivg_company": [
+   0.016,
+   0.026,
+   0.036
+  ],
+  "gap_nodivg_year": [
+   0.012,
+   0.027,
+   0.042
   ]
  },
  "auc_point": {
   "yield_rule": 0.609,
   "cut_last_year": 0.592,
   "absdyld_rule": 0.707,
-  "logit_basic": 0.694,
-  "gbm_basic": 0.808,
-  "logit_with_lag_cut": 0.782,
-  "gbm_with_lag_cut": 0.827,
-  "logit_no_sector": 0.652,
-  "gbm_no_sector": 0.796,
+  "logit_basic": 0.75,
+  "gbm_basic": 0.834,
+  "logit_no_divgrowth": 0.694,
+  "gbm_no_divgrowth": 0.808,
+  "logit_no_sector": 0.728,
+  "gbm_no_sector": 0.825,
   "logit_sector_only": 0.541,
   "gbm_sector_only": 0.539,
-  "logit_with_past_return": 0.679,
-  "gbm_with_past_return": 0.814,
-  "logit_nonlinear": 0.783,
-  "gbm_nonlinear": 0.816,
-  "rf_basic": 0.816
+  "logit_with_past_return": 0.709,
+  "gbm_with_past_return": 0.835,
+  "logit_nonlinear": 0.795,
+  "gbm_nonlinear": 0.829,
+  "rf_basic": 0.831
  },
- "capture20_gbm": 60.4,
+ "gap_point": {
+  "yield_rule": 0.224,
+  "logit_basic": 0.083,
+  "logit_nonlinear": 0.039,
+  "absdyld_rule": 0.126,
+  "gbm_no_divgrowth": 0.026,
+  "cut_last_year": 0.242
+ },
+ "capture20_gbm": 65.6,
  "capture20_yield": 43.5,
- "capture10_gbm": 43.5,
+ "capture10_gbm": 45.9,
  "capture10_yield": 32.1,
  "importance": {
-  "Prior-year yield and its change": 0.122,
-  "Yield level and within-year rank": 0.09,
-  "Sector": 0.026,
-  "Market value (log)": 0.011
+  "Last year's dividend growth": 0.091,
+  "Prior-year yield and its change": 0.069,
+  "Yield level and within-year rank": 0.048,
+  "Sector": 0.017,
+  "Market value (log)": 0.004
+ },
+ "dyld_table": [
+  {
+   "dq": "1 (largest fall)",
+   "n": 2186,
+   "med": -0.9,
+   "dg": 0.4,
+   "mg": 35.9,
+   "up": 0.5,
+   "dn": 24.8,
+   "cut": 9.1
+  },
+  {
+   "dq": "2",
+   "n": 2184,
+   "med": -0.2,
+   "dg": 6.1,
+   "mg": 21.9,
+   "up": 0.6,
+   "dn": 2.1,
+   "cut": 1.9
+  },
+  {
+   "dq": "3",
+   "n": 2187,
+   "med": 0.0,
+   "dg": 7.7,
+   "mg": 5.3,
+   "up": 3.6,
+   "dn": 1.1,
+   "cut": 3.4
+  },
+  {
+   "dq": "4",
+   "n": 2186,
+   "med": 0.3,
+   "dg": 10.3,
+   "mg": -6.9,
+   "up": 10.5,
+   "dn": 0.1,
+   "cut": 2.7
+  },
+  {
+   "dq": "5 (largest rise)",
+   "n": 2182,
+   "med": 1.3,
+   "dg": 14.7,
+   "mg": -21.3,
+   "up": 26.7,
+   "dn": 0.3,
+   "cut": 15.8
+  },
+  {
+   "dq": "No prior-year record",
+   "n": 2041,
+   "med": NaN,
+   "dg": NaN,
+   "mg": NaN,
+   "up": NaN,
+   "dn": NaN,
+   "cut": 16.4
+  }
+ ],
+ "dyld_top_quintile": {
+  "price_fall_gt10_pct": 74.3,
+  "spike_pct": 26.7
  },
  "q5_dyld_quartile_cut": {
   "1": 11.3,
@@ -129,14 +214,14 @@
  "no_lag_share_pct": 15.7,
  "flag": {
   "Model, riskiest 5%": {
-   "cut_rate": 0.452,
-   "lift": 5.863,
-   "share_of_all_cuts_caught": 0.293
+   "cut_rate": 0.485,
+   "lift": 6.286,
+   "share_of_all_cuts_caught": 0.314
   },
   "Model, riskiest 10%": {
-   "cut_rate": 0.336,
-   "lift": 4.36,
-   "share_of_all_cuts_caught": 0.435
+   "cut_rate": 0.355,
+   "lift": 4.6,
+   "share_of_all_cuts_caught": 0.459
   },
   "Yield only, riskiest 5%": {
    "cut_rate": 0.322,
@@ -150,10 +235,10 @@
   }
  },
  "brier": [
-  0.0594,
+  0.0575,
   0.0712
  ],
- "decile_spread_mean": 4.1,
+ "decile_spread_mean": 4.0,
  "decile_spread_t": 0.63,
  "decile_spread_pos_years": 4,
  "fm": [
@@ -161,9 +246,9 @@
    "sample": "All companies",
    "spec": "Predicted-risk rank",
    "variable": "Predicted-risk rank",
-   "coef": 2.09,
-   "se": 5.36,
-   "t": 0.39
+   "coef": 0.7,
+   "se": 5.78,
+   "t": 0.12
   },
   {
    "sample": "All companies",
@@ -177,33 +262,33 @@
    "sample": "All companies",
    "spec": "Predicted-risk rank + yield rank + size rank",
    "variable": "Predicted-risk rank",
-   "coef": 3.94,
-   "se": 6.22,
-   "t": 0.63
+   "coef": 2.64,
+   "se": 6.55,
+   "t": 0.4
   },
   {
    "sample": "All companies",
    "spec": "Predicted-risk rank + yield rank + size rank",
    "variable": "Yield rank",
-   "coef": -4.22,
-   "se": 4.48,
-   "t": -0.94
+   "coef": -4.29,
+   "se": 4.43,
+   "t": -0.97
   },
   {
    "sample": "All companies",
    "spec": "Predicted-risk rank + yield rank + size rank",
    "variable": "Size rank",
-   "coef": 3.09,
-   "se": 2.97,
-   "t": 1.04
+   "coef": 2.49,
+   "se": 2.89,
+   "t": 0.86
   },
   {
    "sample": "Highest-yield quintile only",
    "spec": "Predicted-risk rank",
    "variable": "Predicted-risk rank",
-   "coef": 6.19,
-   "se": 10.68,
-   "t": 0.58
+   "coef": 4.83,
+   "se": 10.07,
+   "t": 0.48
   },
   {
    "sample": "Highest-yield quintile only",
@@ -217,58 +302,58 @@
    "sample": "Highest-yield quintile only",
    "spec": "Predicted-risk rank + yield rank + size rank",
    "variable": "Predicted-risk rank",
-   "coef": 10.14,
-   "se": 11.93,
-   "t": 0.85
+   "coef": 9.2,
+   "se": 12.08,
+   "t": 0.76
   },
   {
    "sample": "Highest-yield quintile only",
    "spec": "Predicted-risk rank + yield rank + size rank",
    "variable": "Yield rank",
-   "coef": -28.64,
-   "se": 14.28,
-   "t": -2.01
+   "coef": -26.66,
+   "se": 17.45,
+   "t": -1.53
   },
   {
    "sample": "Highest-yield quintile only",
    "spec": "Predicted-risk rank + yield rank + size rank",
    "variable": "Size rank",
-   "coef": 3.28,
-   "se": 3.22,
-   "t": 1.02
+   "coef": 3.15,
+   "se": 3.31,
+   "t": 0.95
   }
  ],
  "sens_ew30": {
   "frac": "30%",
   "weighting": "Equal",
   "plain": -1.28,
-  "kept": -1.5,
-  "diff": -0.22,
-  "lo": -2.54,
-  "hi": 2.09,
-  "pos": "3/9"
+  "kept": -1.81,
+  "diff": -0.53,
+  "lo": -3.06,
+  "hi": 2.0,
+  "pos": "5/9"
  },
  "sens_all_diff_range": [
-  -1.39,
-  0.32
+  -1.24,
+  0.26
  ],
  "avoid30_ew": {
-  "diff": -0.22,
-  "lo": -2.54,
-  "hi": 2.09,
-  "mde": 3.2,
-  "t": -0.22,
-  "yearly_sd": 3.01,
+  "diff": -0.53,
+  "lo": -3.06,
+  "hi": 2.0,
+  "mde": 3.51,
+  "t": -0.48,
+  "yearly_sd": 3.29,
   "q5_yearly_sd": 11.85,
   "q5_mean": -1.28,
   "q5_t": -0.32,
   "yr_min": [
-   2022,
-   -4.7
+   2020,
+   -6.9
   ],
   "yr_max": [
    2024,
-   4.0
+   3.9
   ]
  },
  "sector_adj": [
@@ -276,41 +361,41 @@
    "weighting": "Equal",
    "measure": "Raw",
    "plain": -1.28,
-   "kept": -1.5,
-   "diff": -0.22,
-   "lo": -2.54,
-   "hi": 2.09,
-   "t": -0.22
+   "kept": -1.81,
+   "diff": -0.53,
+   "lo": -3.06,
+   "hi": 2.0,
+   "t": -0.48
   },
   {
    "weighting": "Equal",
    "measure": "Sector-adjusted",
    "plain": 0.52,
-   "kept": 0.9,
-   "diff": 0.37,
-   "lo": -1.24,
-   "hi": 1.99,
-   "t": 0.53
+   "kept": 0.82,
+   "diff": 0.3,
+   "lo": -1.7,
+   "hi": 2.31,
+   "t": 0.35
   },
   {
    "weighting": "Value",
    "measure": "Raw",
    "plain": 0.21,
-   "kept": 0.53,
-   "diff": 0.32,
-   "lo": -1.37,
-   "hi": 2.0,
-   "t": 0.44
+   "kept": 0.47,
+   "diff": 0.26,
+   "lo": -1.06,
+   "hi": 1.57,
+   "t": 0.45
   },
   {
    "weighting": "Value",
    "measure": "Sector-adjusted",
    "plain": 1.13,
-   "kept": 1.69,
-   "diff": 0.56,
-   "lo": -0.8,
-   "hi": 1.92,
-   "t": 0.96
+   "kept": 2.0,
+   "diff": 0.87,
+   "lo": -0.43,
+   "hi": 2.18,
+   "t": 1.54
   }
  ],
  "ge20": {
@@ -335,87 +420,102 @@
   "y10_to_20_n": 296,
   "y10_to_20_cut": 39.9
  },
+ "spike": {
+  "n15": 916,
+  "cut15": 17.1,
+  "share_of_cuts15": 14.9,
+  "n2": 482,
+  "cut2": 24.9,
+  "n_either": 527,
+  "cut_either": 30.9
+ },
  "special": [
   {
    "group": "Highest quintile (Q5)",
    "n": 2581,
    "cut": 18.4,
    "n2": 2524,
-   "cut2": 16.7
+   "cut2": 16.7,
+   "n3": 2390,
+   "cut3": 14.5
   },
   {
    "group": "Top 5\\% each June",
    "n": 652,
    "cut": 35.9,
    "n2": 595,
-   "cut2": 30.3
+   "cut2": 30.3,
+   "n3": 545,
+   "cut3": 26.6
   },
   {
    "group": "Yield $\\geq$ 10\\%",
    "n": 353,
    "cut": 48.7,
    "n2": 296,
-   "cut2": 39.9
+   "cut2": 39.9,
+   "n3": 266,
+   "cut3": 36.1
   },
   {
    "group": "Q5, 2013 formation only",
    "n": 175,
    "cut": 39.4,
    "n2": 169,
-   "cut2": 37.3
+   "cut2": 37.3,
+   "n3": 169,
+   "cut3": 37.3
   },
   {
    "group": "All companies",
    "n": 12966,
    "cut": 8.1,
    "n2": 12909,
-   "cut2": 7.7
+   "cut2": 7.7,
+   "n3": 12439,
+   "cut3": 7.2
   }
  ],
- "strict_link_dropped_lags": 29,
+ "strict_link_dropped_lags": 21,
+ "special_excluded_rows": 541,
  "checks": [
   {
    "check": "Main specification",
    "n": 9206,
    "cut": 7.712,
-   "gbm": 0.808,
-   "logit_nl": 0.783,
+   "gbm": 0.834,
+   "logit_nl": 0.795,
    "absd": 0.707,
    "yld": 0.609,
-   "top5": 45.217
+   "top5": 48.478
   },
   {
-   "check": "Excluding yield $\\geq$ 20\\%",
-   "n": 9167,
-   "cut": 7.352,
-   "gbm": 0.798,
-   "logit_nl": 0.772,
-   "absd": 0.702,
-   "yld": 0.589,
-   "top5": 40.175
+   "check": "Without special-dividend cases",
+   "n": 8847,
+   "cut": 6.759,
+   "gbm": 0.811,
+   "logit_nl": 0.764,
+   "absd": 0.676,
+   "yld": 0.562,
+   "top5": 38.235
   },
   {
    "check": "Strict ticker link",
    "n": 9206,
    "cut": 7.712,
-   "gbm": 0.811,
-   "logit_nl": 0.786,
+   "gbm": 0.836,
+   "logit_nl": 0.796,
    "absd": 0.708,
    "yld": 0.609,
-   "top5": 45.652
-  },
-  {
-   "check": "Purged training",
-   "n": 9206,
-   "cut": 7.712,
-   "gbm": 0.803,
-   "logit_nl": 0.768,
-   "absd": 0.706,
-   "yld": 0.609,
-   "top5": 43.913
+   "top5": 48.913
   }
  ],
  "prose": {
+  "cutlag_recon": {
+   "n": 11085,
+   "agree_pct": 99.87,
+   "mismatches": 14
+  },
   "n_symbols": 1760,
   "median_obs_per_symbol": 8.0,
   "companies_per_year": [

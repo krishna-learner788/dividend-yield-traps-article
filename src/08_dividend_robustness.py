@@ -203,10 +203,11 @@ def main():
         ms.to_markdown(index=False), "",
         "## 5. Hindsight view inside the highest-yield quintile", "",
         cv.reset_index(names="group").to_markdown(index=False), "",
-        "This uses the outcome, so it cannot be traded on. Cutters look better over all years only because of June 2020: "
-        "79 cutters in that group rebounded by about +84% after the COVID crash. Without 2020, raw returns are similar "
-        "(cutters 7.4% vs 6.7%) and cutters trail size peers by about 1.6 points more, a modest gap. That is consistent "
-        "with, but does not prove, prices already reflecting cut risk.",
+        "This conditions on the outcome, so it cannot be traded on and says nothing about whether cut risk was priced: "
+        "even with perfectly priced risk, companies that turn out to cut would on average earn less, because the cut "
+        "itself is news. Cutters look better over all years only because of June 2020: 79 cutters in that group "
+        "rebounded by about +84% after the COVID crash. Without 2020 (an exclusion chosen after seeing the full-sample "
+        "result), raw returns are similar (cutters 7.4% vs 6.7%) and cutters trail size peers by about 1.6 points more.",
     ]
     (OUT / "dividend_robustness.md").write_text("\n".join(md), encoding="utf-8")
     print("\n".join(md))

@@ -36,21 +36,21 @@ Cut rate of the highest-yield quintile by sector (n >= 30):
 
 ## 2. Can dividend cuts be predicted? (walk-forward, 2017-2025)
 
-`yield_rule` = score by yield alone; `cut_last_year` = persistence rule; `with_lag_cut` models also see last year's cut flag (mildly optimistic, see script header). `no_sector` / `sector_only` are ablations: what the models do without sector, and with sector alone.
+`yield_rule` = score by yield alone; `cut_last_year` = persistence rule (last year's cut flag, public in June); `absdyld_rule` = size of last year's yield change; `no_divgrowth` = without last year's dividend growth. `no_sector` / `sector_only` are ablations: what the models do without sector, and with sector alone.
 
 | strategy               |   pooled_auc |   mean_year_auc |   min_year_auc |   avg_precision |   precision_top5pct |
 |:-----------------------|-------------:|----------------:|---------------:|----------------:|--------------------:|
-| gbm_with_lag_cut       |       0.8266 |          0.8418 |         0.7666 |          0.3986 |              0.4713 |
-| gbm_nonlinear          |       0.8158 |          0.8254 |         0.7701 |          0.3808 |              0.4588 |
-| gbm_with_past_return   |       0.8138 |          0.8261 |         0.7712 |          0.3738 |              0.4566 |
-| gbm_basic              |       0.8076 |          0.8223 |         0.7612 |          0.372  |              0.4544 |
-| gbm_no_sector          |       0.7958 |          0.8053 |         0.755  |          0.3551 |              0.4458 |
-| logit_nonlinear        |       0.7832 |          0.7835 |         0.6919 |          0.3526 |              0.4323 |
-| logit_with_lag_cut     |       0.782  |          0.7959 |         0.7339 |          0.3684 |              0.4542 |
+| gbm_with_past_return   |       0.835  |          0.8487 |         0.7893 |          0.401  |              0.4783 |
+| gbm_basic              |       0.8336 |          0.8489 |         0.7684 |          0.4052 |              0.4866 |
+| gbm_nonlinear          |       0.8289 |          0.8439 |         0.7676 |          0.3988 |              0.4866 |
+| gbm_no_sector          |       0.8254 |          0.8385 |         0.7686 |          0.3868 |              0.4517 |
+| gbm_no_divgrowth       |       0.8076 |          0.8223 |         0.7612 |          0.372  |              0.4544 |
+| logit_nonlinear        |       0.7948 |          0.8027 |         0.7303 |          0.3543 |              0.4301 |
+| logit_basic            |       0.7502 |          0.7758 |         0.6945 |          0.32   |              0.4019 |
+| logit_no_sector        |       0.7284 |          0.759  |         0.663  |          0.2914 |              0.3696 |
+| logit_with_past_return |       0.7087 |          0.7662 |         0.6197 |          0.3121 |              0.4021 |
 | absdyld_rule           |       0.7075 |          0.6808 |         0.6407 |          0.2731 |              0.3686 |
-| logit_basic            |       0.6937 |          0.7198 |         0.5692 |          0.2976 |              0.3821 |
-| logit_with_past_return |       0.6789 |          0.718  |         0.5355 |          0.2995 |              0.3929 |
-| logit_no_sector        |       0.6522 |          0.6789 |         0.4735 |          0.2683 |              0.3334 |
+| logit_no_divgrowth     |       0.6937 |          0.7198 |         0.5692 |          0.2976 |              0.3821 |
 | yield_rule             |       0.6094 |          0.617  |         0.4593 |          0.2501 |              0.3244 |
 | cut_last_year          |       0.5917 |          0.5898 |         0.5165 |          0.1365 |              0.3166 |
 | logit_sector_only      |       0.5405 |          0.5706 |         0.5039 |          0.0949 |              0.1394 |
@@ -66,25 +66,25 @@ Excess return is versus size-matched peers, as defined by the dataset. 'Model-fl
 | Lowest-yield quintile (Q1)            |               208.67 |             14.57 |              1.98 |             6.18 | 5/9                   |
 | Highest-yield quintile (Q5)           |               208    |             11.83 |             -1.28 |            11.85 | 4/9                   |
 | Q5 excluding yield >= 10%             |               179.33 |             12.06 |             -0.9  |            11.85 | 4/9                   |
-| Q5 excluding model-flagged 30% (gbm)  |               145.11 |             11.49 |             -1.5  |            11.89 | 5/9                   |
-| Q5 model-flagged 30% only (gbm)       |                62.89 |             12.61 |             -0.77 |            14.4  | 3/9                   |
+| Q5 excluding model-flagged 30% (gbm)  |               145.11 |             11.21 |             -1.81 |            11.92 | 5/9                   |
+| Q5 model-flagged 30% only (gbm)       |                62.89 |             13.25 |             -0.07 |            14.81 | 3/9                   |
 | Q5 excluding those that cut last year |               197.11 |             12.19 |             -0.92 |            11.46 | 4/9                   |
 
 Excess return vs size peers by year (pts):
 
 |   yr |   All payers |   Lowest-yield quintile (Q1) |   Highest-yield quintile (Q5) |   Q5 excluding yield >= 10% |   Q5 excluding model-flagged 30% (gbm) |   Q5 model-flagged 30% only (gbm) |   Q5 excluding those that cut last year |
 |-----:|-------------:|-----------------------------:|------------------------------:|----------------------------:|---------------------------------------:|----------------------------------:|----------------------------------------:|
-| 2017 |        -2.43 |                        -1.97 |                         -5.5  |                       -4.5  |                                  -6.12 |                             -4.08 |                                   -4.93 |
-| 2018 |        -0.06 |                        -1.24 |                          0.35 |                        0.06 |                                   4.03 |                             -8.22 |                                    0.31 |
-| 2019 |        -5.95 |                         2.39 |                        -13.92 |                      -13.4  |                                 -12.77 |                            -16.56 |                                  -13.92 |
-| 2020 |        -0.98 |                        -7.25 |                         13.77 |                       11.57 |                                   9.48 |                             23.65 |                                   12.73 |
-| 2021 |        10.15 |                         1.57 |                         16.67 |                       17.26 |                                  16.32 |                             17.5  |                                   16.36 |
-| 2022 |        -3.91 |                         5.23 |                        -12.58 |                      -13.75 |                                 -17.32 |                             -1.72 |                                  -11.36 |
-| 2023 |         3.1  |                         5.3  |                          7.81 |                       10.42 |                                   7.26 |                              9.08 |                                    9.1  |
-| 2024 |        -2.65 |                        -0.95 |                         -3.39 |                       -1.64 |                                   0.61 |                            -12.61 |                                   -2.77 |
-| 2025 |        -3.68 |                        14.77 |                        -14.71 |                      -14.08 |                                 -15.02 |                            -14    |                                  -13.81 |
+| 2017 |        -2.43 |                        -1.97 |                         -5.5  |                       -4.5  |                                  -6.27 |                             -3.72 |                                   -4.93 |
+| 2018 |        -0.06 |                        -1.24 |                          0.35 |                        0.06 |                                   2.87 |                             -5.53 |                                    0.31 |
+| 2019 |        -5.95 |                         2.39 |                        -13.92 |                      -13.4  |                                 -14.28 |                            -13.1  |                                  -13.92 |
+| 2020 |        -0.98 |                        -7.25 |                         13.77 |                       11.57 |                                   6.88 |                             29.63 |                                   12.73 |
+| 2021 |        10.15 |                         1.57 |                         16.67 |                       17.26 |                                  17.58 |                             14.56 |                                   16.36 |
+| 2022 |        -3.91 |                         5.23 |                        -12.58 |                      -13.75 |                                 -16.89 |                             -2.71 |                                  -11.36 |
+| 2023 |         3.1  |                         5.3  |                          7.81 |                       10.42 |                                   7.86 |                              7.71 |                                    9.1  |
+| 2024 |        -2.65 |                        -0.95 |                         -3.39 |                       -1.64 |                                   0.52 |                            -12.4  |                                   -2.77 |
+| 2025 |        -3.68 |                        14.77 |                        -14.71 |                      -14.08 |                                 -14.55 |                            -15.06 |                                  -13.81 |
 
-Avoidance minus plain Q5, mean -0.23 pts/yr, positive in 3 of 9 years.
+Avoidance minus plain Q5, mean -0.53 pts/yr, positive in 5 of 9 years.
 
 ## Caveats
 

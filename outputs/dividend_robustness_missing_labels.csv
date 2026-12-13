@@ -1,4 +1,4 @@
 assumption,q5_cut_rate,top5pct_cut_rate,yield10_cut_rate,gbm_auc,yield_rule_auc
-drop missing (main analysis),0.184,0.359,0.487,0.808,0.609
-missing = no cut,0.18,0.35,0.474,0.806,0.609
-missing = cut (worst case),0.204,0.375,0.501,0.759,0.589
+drop missing (main analysis),0.184,0.359,0.487,0.834,0.609
+missing = no cut,0.18,0.35,0.474,0.832,0.609
+missing = cut (worst case),0.204,0.375,0.501,0.777,0.589

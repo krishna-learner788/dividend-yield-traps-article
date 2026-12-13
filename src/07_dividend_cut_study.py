@@ -10,8 +10,10 @@ Design
   * Baselines first: "high yield = risky" (the study's own idea), "cut last year -> cut again"
     (the persistence rule), then logistic regression and gradient boosting.
   * Features known at formation: yield, ln market value, within-year yield rank, sector, yield one year
-    earlier and its change. The lagged cut flag is a separate variant (its fiscal year may not be fully
-    reported at the June formation date, so it is treated as slightly optimistic).
+    earlier and its change, and last year's dividend growth. Dividends are recovered as yield x market value:
+    the June-t yield is built from the dividends of the fiscal year in the latest 10-K, so the dividend change
+    since the previous June (and with it last year's cut flag, which it reproduces for 99.9% of rows) is public
+    at formation. "gbm_no_divgrowth" is the earlier specification without the dividend-growth features.
   * Fair baselines: besides "yield" and "cut last year" there is a one-feature rule on |change in yield|
     and a logistic regression that is given the nonlinear terms the gradient-boosting model can find.
   * Early stopping is switched OFF so that every model really uses 200 boosting iterations in every year
@@ -24,6 +26,8 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import re
+
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier
@@ -41,28 +45,43 @@ LABEL = "dividend_cut_next_fiscal_year"
 
 
 # ------------------------------------------------------------------------------ data
+_LEGAL = {"inc", "corp", "corporation", "co", "company", "ltd", "limited", "plc", "llc", "lp", "holdings",
+          "holding", "group", "the", "sa", "nv", "de", "ny"}
+
+
+def _norm(name):
+    """Company name without case, punctuation and legal suffixes ('Investors Bancorp Inc' == 'Investors Bancorp, Inc.')."""
+    return " ".join(w for w in re.findall(r"[a-z0-9]+", str(name).lower()) if w not in _LEGAL)
+
+
 def load(strict_link=False):
-    """strict_link=True drops every lagged variable whose previous-year row carries a different company
-    name under the same ticker symbol (guards against ticker reuse; it also drops genuine renames)."""
+    """strict_link=True drops every lagged variable whose previous-year row carries a different (normalised)
+    company name under the same ticker symbol: guards against ticker reuse, at the price of also dropping
+    genuine renames such as Avago -> Broadcom."""
     d = pd.read_csv(ROOT / "data" / "external" / "dividend-yield-traps.csv")
     d["yr"] = d.formation_month_end // 10000
     d = d.rename(columns={"dividend_yield": "yld", "excess_vs_size_peers_12m": "excess"})
     d["ln_mv"] = np.log(d.market_value_usd)
     d["yld_rank"] = d.groupby("yr").yld.rank(pct=True)
     d["top5"] = d.yld_rank > 0.95                       # per-June top 5% (the README's definition)
-    prev = d[["symbol", "yr", "company", "yld", LABEL]].copy()
+    prev = d[["symbol", "yr", "company", "yld", LABEL, "market_value_usd"]].copy()
     prev["yr"] += 1
-    prev = prev.rename(columns={"yld": "yld_lag", LABEL: "cut_lag", "company": "company_lag"})
+    prev = prev.rename(columns={"yld": "yld_lag", LABEL: "cut_lag", "company": "company_lag", "market_value_usd": "mv_lag"})
     d = d.merge(prev, on=["symbol", "yr"], how="left")
     prev_r = d[["symbol", "yr", "return_12m", "excess"]].copy()
     prev_r["yr"] += 1                           # return over the 12 months up to this June: known at formation
     prev_r = prev_r.rename(columns={"return_12m": "ret_lag", "excess": "exc_lag"})
     d = d.merge(prev_r, on=["symbol", "yr"], how="left")
     if strict_link:
-        bad = d.company_lag.notna() & (d.company_lag != d.company)
-        d.loc[bad, ["yld_lag", "cut_lag", "ret_lag", "exc_lag"]] = np.nan
+        bad = d.company_lag.notna() & (d.company_lag.map(_norm) != d.company.map(_norm))
+        d.loc[bad, ["yld_lag", "cut_lag", "ret_lag", "exc_lag", "mv_lag"]] = np.nan
     d["d_yld"] = d.yld - d.yld_lag
     d["has_lag"] = d.yld_lag.notna().astype(float)
+    # dividends = yield x market value (both from the same June row), so last year's dividend change is known in June
+    div_lag = d.yld_lag * d.mv_lag
+    d["div_g"] = np.where(div_lag > 0, d.yld * d.market_value_usd / div_lag, np.nan)       # D_t / D_{t-1}
+    d["ln_dg"] = np.log(d.div_g.clip(1e-3, 1e3))
+    d["spike"] = (d.div_g >= 1.5).astype(float).where(d.div_g.notna())                       # dividend up 50%+: often a special
     # nonlinear terms: the change in yield matters in both directions (U-shape), so a fair linear model needs them
     d["abs_dyld"] = d.d_yld.abs()
     d["dyld_sq"] = d.d_yld ** 2
@@ -73,7 +92,9 @@ def load(strict_link=False):
     return d
 
 
-BASE = ["yld", "ln_mv", "yld_rank", "yld_lag", "d_yld", "has_lag"]
+BASE_PRICE = ["yld", "ln_mv", "yld_rank", "yld_lag", "d_yld", "has_lag"]
+DIVG = ["ln_dg", "spike"]                       # last year's dividend growth: reconstructed from yield x market value
+BASE = BASE_PRICE + DIVG
 NONLIN = ["abs_dyld", "dyld_sq", "yld_sq", "dyld_up", "dyld_dn"]
 
 
@@ -104,11 +125,10 @@ def descriptive(d):
 
 
 # ------------------------------------------------------------------------------ walk-forward
-def walk_forward(d, embargo=0, only=None):
-    """embargo=k drops the k most recent training years (a purge: labels of year t-1 may not be fully
-    known in June of t). only=("basic",) restricts the model variants that are fitted."""
+def walk_forward(d, only=None):
+    """only=("basic",) restricts the model variants that are fitted."""
     sec = [c for c in d.columns if c.startswith("sec_")]
-    variants = {"basic": BASE + sec, "with_lag_cut": BASE + sec + ["cut_lag"],
+    variants = {"basic": BASE + sec, "no_divgrowth": BASE_PRICE + sec,
                 "no_sector": BASE, "sector_only": sec,
                 "with_past_return": BASE + sec + ["ret_lag", "exc_lag"],
                 "nonlinear": BASE + sec + NONLIN}
@@ -116,7 +136,7 @@ def walk_forward(d, embargo=0, only=None):
         variants = {k: v for k, v in variants.items() if k in only}
     scored = []                                   # one row per test company-year with every score
     for t in TEST_YEARS:
-        tr = d[(d.yr <= t - 1 - embargo)].dropna(subset=[LABEL])
+        tr = d[(d.yr <= t - 1)].dropna(subset=[LABEL])
         te = d[d.yr == t].copy()
         te["s_yield_rule"] = te.yld
         te["s_cut_last_year"] = te.cut_lag.fillna(0.0)
@@ -205,7 +225,7 @@ def main():
     for i, v in enumerate(vals):
         ax[0].text(i, v + 0.6, f"{v:.0f}%", ha="center", fontsize=8)
     for strat, c in [("yield_rule", "#999"), ("cut_last_year", "#bbb"), ("logit_basic", "#4f81bd"),
-                     ("gbm_basic", "#1f4e79"), ("gbm_with_lag_cut", "#c0504d")]:
+                     ("gbm_basic", "#1f4e79"), ("gbm_no_divgrowth", "#c0504d")]:
         g = per_year_auc[per_year_auc.strategy == strat]
         ax[1].plot(g.year, g.auc, marker="o", label=strat, color=c)
     ax[1].axhline(0.5, color="k", lw=0.5, ls=":"); ax[1].set_title("Walk-forward AUC by test year")
@@ -227,8 +247,9 @@ def main():
         q.reset_index().to_markdown(index=False), "", extra.to_markdown(index=False), "",
         "Cut rate of the highest-yield quintile by sector (n >= 30):", "", sec.reset_index().to_markdown(index=False), "",
         "## 2. Can dividend cuts be predicted? (walk-forward, 2017-2025)", "",
-        "`yield_rule` = score by yield alone; `cut_last_year` = persistence rule; `with_lag_cut` models also see last "
-        "year's cut flag (mildly optimistic, see script header). `no_sector` / `sector_only` are ablations: "
+        "`yield_rule` = score by yield alone; `cut_last_year` = persistence rule (last year's cut flag, public in June); "
+        "`absdyld_rule` = size of last year's yield change; `no_divgrowth` = without last year's dividend growth. "
+        "`no_sector` / `sector_only` are ablations: "
         "what the models do without sector, and with sector alone.", "",
         res.to_markdown(index=False), "",
         "## 3. Does avoiding predicted cutters help? (portfolio view, equal-weighted by year)", "",

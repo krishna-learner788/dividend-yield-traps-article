@@ -2,6 +2,8 @@
 Step 10: assemble and compile the manuscript (Springer Nature sn-jnl class).
   article/main_src.tex + article/tables/*.tex  ->  article/build/manuscript.tex (single file, tables inlined)
   then pdflatex + bibtex + pdflatex x2.  Needs MiKTeX (or any TeX Live) on PATH.
+  Finally refreshes article/Dividend_yield_traps_Springer_manuscript.pdf, article/submission/ (flat folder: one .tex,
+  .bbl, .bib, class, style, figures) and article/Dividend_yield_traps_submission_source.zip, so none of them can go stale.
 Run: python -I src/10_build_article.py
 """
 import re
@@ -54,3 +56,16 @@ errs = re.findall(r"^! .*", log, flags=re.M)
 print("errors:", errs[:10])
 print("undefined refs/citations:", sorted(set(re.findall(r"(?:Citation|Reference) `([^']+)' .*undefined", log)))[:20])
 print("overfull boxes:", len(re.findall(r"Overfull \\hbox", log)))
+
+# ---- refresh the deliverables from this build
+if pages and not errs:
+    shutil.copy(BUILD / "manuscript.pdf", ART / "Dividend_yield_traps_Springer_manuscript.pdf")
+    SUB = ART / "submission"
+    shutil.rmtree(SUB, ignore_errors=True)
+    SUB.mkdir()
+    for name in ["manuscript.tex", "manuscript.bbl", "references.bib", "sn-jnl.cls", "sn-basic.bst"]:
+        shutil.copy(BUILD / name, SUB / name)
+    for f in (ART / "figures").glob("*.pdf"):
+        shutil.copy(f, SUB / f.name)
+    shutil.make_archive(str(ART / "Dividend_yield_traps_submission_source"), "zip", SUB)
+    print("refreshed manuscript PDF, submission folder and zip")
