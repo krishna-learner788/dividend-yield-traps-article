@@ -1,0 +1,5 @@
+rule,flagged,cut_rate,base_rate,lift,share_of_all_cuts_caught,worst_year_cut_rate,best_year_cut_rate
+"gbm model, riskiest 5%",460,0.457,0.077,5.919,0.296,0.321,0.646
+"gbm model, riskiest 10%",919,0.334,0.077,4.331,0.432,0.219,0.531
+"highest yield only, riskiest 5%",460,0.322,0.077,4.172,0.208,0.189,0.625
+"highest yield only, riskiest 10%",919,0.248,0.077,3.217,0.321,0.143,0.573

@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+# generated build folders (rebuild with python src/10_build_article.py)
+article/build/
+article/submission/
+article/*.zip
+# the dataset is not redistributed here: download it from the provider (see README)
+data/external/dividend-yield-traps.csv
+2_Progress_Report.md

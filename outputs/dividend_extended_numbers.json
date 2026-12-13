@@ -1,0 +1,193 @@
+{
+ "peak_cut_q5_year": 2020,
+ "peak_cut_q5": 40.9,
+ "min_cut_q5": 10.0,
+ "min_cut_q5_year": 2018,
+ "size_x_yield": {
+  "1": {
+   "Small": 11.8,
+   "Mid": 8.1,
+   "Large": 4.0
+  },
+  "2": {
+   "Small": 5.3,
+   "Mid": 3.4,
+   "Large": 3.8
+  },
+  "3": {
+   "Small": 8.1,
+   "Mid": 4.7,
+   "Large": 3.3
+  },
+  "4": {
+   "Small": 6.2,
+   "Mid": 5.6,
+   "Large": 3.9
+  },
+  "5": {
+   "Small": 19.3,
+   "Mid": 19.3,
+   "Large": 15.5
+  }
+ },
+ "grid_min": 0.786,
+ "grid_max": 0.809,
+ "gbm_auc_ci": [
+  0.789,
+  0.824
+ ],
+ "gbm_minus_logit_ci": [
+  0.093,
+  0.134
+ ],
+ "capture20_gbm": 60.3,
+ "capture20_yield": 43.5,
+ "capture10_gbm": 43.2,
+ "capture10_yield": 32.1,
+ "importance": {
+  "Prior-year yield and its change": 0.122,
+  "Yield level and within-year rank": 0.086,
+  "Sector": 0.027,
+  "Market value (log)": 0.011
+ },
+ "q5_dyld_quartile_cut": {
+  "1": 11.3,
+  "2": 4.0,
+  "3": 6.4,
+  "4": 39.9
+ },
+ "dyld_cut": [
+  9.1,
+  1.9,
+  3.4,
+  2.7,
+  15.8,
+  16.4
+ ],
+ "no_lag_share_pct": 15.7,
+ "flag": {
+  "Model, riskiest 5%": {
+   "cut_rate": 0.457,
+   "lift": 5.919,
+   "share_of_all_cuts_caught": 0.296
+  },
+  "Model, riskiest 10%": {
+   "cut_rate": 0.334,
+   "lift": 4.331,
+   "share_of_all_cuts_caught": 0.432
+  },
+  "Yield only, riskiest 5%": {
+   "cut_rate": 0.322,
+   "lift": 4.172,
+   "share_of_all_cuts_caught": 0.208
+  },
+  "Yield only, riskiest 10%": {
+   "cut_rate": 0.248,
+   "lift": 3.217,
+   "share_of_all_cuts_caught": 0.321
+  }
+ },
+ "brier": [
+  0.0595,
+  0.0712
+ ],
+ "decile_spread_mean": 4.32,
+ "decile_spread_t": 0.69,
+ "decile_spread_pos_years": 4,
+ "fm": [
+  {
+   "sample": "All companies",
+   "spec": "Predicted-risk rank",
+   "variable": "Predicted-risk rank",
+   "coef": 2.21,
+   "se": 5.34,
+   "t": 0.41
+  },
+  {
+   "sample": "All companies",
+   "spec": "Yield rank",
+   "variable": "Yield rank",
+   "coef": -2.66,
+   "se": 5.07,
+   "t": -0.53
+  },
+  {
+   "sample": "All companies",
+   "spec": "Predicted-risk rank + yield rank + size rank",
+   "variable": "Predicted-risk rank",
+   "coef": 4.11,
+   "se": 6.18,
+   "t": 0.67
+  },
+  {
+   "sample": "All companies",
+   "spec": "Predicted-risk rank + yield rank + size rank",
+   "variable": "Yield rank",
+   "coef": -4.24,
+   "se": 4.47,
+   "t": -0.95
+  },
+  {
+   "sample": "All companies",
+   "spec": "Predicted-risk rank + yield rank + size rank",
+   "variable": "Size rank",
+   "coef": 3.18,
+   "se": 2.96,
+   "t": 1.07
+  },
+  {
+   "sample": "Highest-yield quintile only",
+   "spec": "Predicted-risk rank",
+   "variable": "Predicted-risk rank",
+   "coef": 6.24,
+   "se": 10.61,
+   "t": 0.59
+  },
+  {
+   "sample": "Highest-yield quintile only",
+   "spec": "Yield rank",
+   "variable": "Yield rank",
+   "coef": -13.04,
+   "se": 14.93,
+   "t": -0.87
+  },
+  {
+   "sample": "Highest-yield quintile only",
+   "spec": "Predicted-risk rank + yield rank + size rank",
+   "variable": "Predicted-risk rank",
+   "coef": 10.19,
+   "se": 11.84,
+   "t": 0.86
+  },
+  {
+   "sample": "Highest-yield quintile only",
+   "spec": "Predicted-risk rank + yield rank + size rank",
+   "variable": "Yield rank",
+   "coef": -28.44,
+   "se": 14.19,
+   "t": -2.0
+  },
+  {
+   "sample": "Highest-yield quintile only",
+   "spec": "Predicted-risk rank + yield rank + size rank",
+   "variable": "Size rank",
+   "coef": 3.19,
+   "se": 3.22,
+   "t": 0.99
+  }
+ ],
+ "sens_ew30": {
+  "frac": "30%",
+  "weighting": "Equal",
+  "plain": -1.28,
+  "kept": -1.52,
+  "diff": -0.25,
+  "lo": -2.18,
+  "hi": 1.53,
+  "pos": "3/9"
+ },
+ "sens_all_diff_range": [
+  -1.41,
+  0.31
+ ]
+}

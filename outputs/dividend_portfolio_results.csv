@@ -1,0 +1,8 @@
+portfolio,avg_names_per_year,mean_return_pct,mean_excess_pts,std_excess_pts,years_beating_peers
+All payers,1041.44,12.19,-0.71,4.82,2/9
+Lowest-yield quintile (Q1),208.67,14.57,1.98,6.18,5/9
+Highest-yield quintile (Q5),208.0,11.83,-1.28,11.85,4/9
+Q5 excluding yield >= 10%,179.33,12.06,-0.9,11.85,4/9
+Q5 excluding model-flagged 30% (gbm),145.11,11.47,-1.52,11.89,5/9
+Q5 model-flagged 30% only (gbm),62.89,12.65,-0.72,14.35,3/9
+Q5 excluding those that cut last year,197.11,12.19,-0.92,11.46,4/9

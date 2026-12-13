@@ -1,0 +1,18 @@
+\begin{tabular}{p{4.3cm}rrrrr}
+\toprule
+Scorer & Pooled AUC & \shortstack[r]{Mean\\yearly AUC} & \shortstack[r]{Worst year\\AUC} & \shortstack[r]{Average\\precision} & \shortstack[r]{Precision,\\top 5\%} \\
+\midrule
+Gradient boosting + last year's cut flag & 0.826 & 0.841 & 0.767 & 0.398 & 0.471 \\
+\textbf{Gradient boosting (main model)} & \textbf{0.807} & \textbf{0.822} & \textbf{0.761} & \textbf{0.371} & \textbf{0.459} \\
+Random forest & 0.816 & 0.829 & 0.760 & 0.372 & 0.440 \\
+Gradient boosting + past 12-month return & 0.813 & 0.826 & 0.771 & 0.373 & 0.463 \\
+Gradient boosting, no sector & 0.794 & 0.805 & 0.755 & 0.353 & 0.435 \\
+Logistic regression + last year's cut flag & 0.782 & 0.796 & 0.734 & 0.368 & 0.454 \\
+Logistic regression & 0.694 & 0.720 & 0.569 & 0.298 & 0.382 \\
+Logistic regression, no sector & 0.652 & 0.679 & 0.473 & 0.268 & 0.333 \\
+Yield rule & 0.609 & 0.617 & 0.459 & 0.250 & 0.324 \\
+Persistence rule (cut last year) & 0.592 & 0.590 & 0.516 & 0.137 & 0.317 \\
+Gradient boosting, sector only & 0.539 & 0.575 & 0.504 & 0.095 & 0.144 \\
+Logistic regression, sector only & 0.540 & 0.571 & 0.504 & 0.095 & 0.139 \\
+\bottomrule
+\end{tabular}

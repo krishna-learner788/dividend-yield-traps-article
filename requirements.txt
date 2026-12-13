@@ -1,0 +1,9 @@
+# versions the dividend study and article were built and tested with (Python 3.x, Windows)
+numpy==2.5.4
+pandas==3.1.0
+scikit-learn==1.9.1
+scipy==1.18.1
+matplotlib==3.11.2
+# only for rendering PDF pages to images during checks (optional)
+pypdfium2
+# the article also needs a LaTeX distribution (MiKTeX or TeX Live) with pdflatex and bibtex

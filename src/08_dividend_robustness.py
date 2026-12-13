@@ -1,0 +1,187 @@
+"""
+Step 8: robustness checks for the dividend-cut study (reuses step 7's walk-forward scores).
+  1. Flag-rule table: flag the riskiest 5% / 10% of each June's companies, how many really cut?
+  2. Calibration of the gbm cut probabilities (deciles + Brier score vs a constant guess).
+  3. Uncertainty: bootstrap CIs for the AUC gap and for 'avoid flagged' minus 'plain top quintile'.
+  4. Missing-label sensitivity: treat the 294 unlabeled rows as cuts / as non-cuts.
+  5. What happened to returns of eventual cutters vs non-cutters inside the top quintile (hindsight view).
+Output: outputs/dividend_robustness.md, outputs/dividend_robustness_*.csv, outputs/figures/dividend_robustness.png
+Run: python -I src/08_dividend_robustness.py
+"""
+import importlib.util
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from sklearn.metrics import brier_score_loss, roc_auc_score
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "outputs"
+(OUT / "figures").mkdir(parents=True, exist_ok=True)
+spec = importlib.util.spec_from_file_location("study", ROOT / "src" / "07_dividend_cut_study.py")
+study = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(study)
+LABEL = study.LABEL
+SCORE = "s_gbm_basic"
+rng = np.random.default_rng(42)
+B = 2000
+
+
+def flag_table(lab):
+    rows = []
+    total_cuts = lab[LABEL].sum()
+    for name, col in [("gbm model", SCORE), ("highest yield only", "s_yield_rule")]:
+        for frac in (0.05, 0.10):
+            flagged = []
+            for t, g in lab.groupby("yr"):
+                k = max(int(round(frac * len(g))), 1)
+                flagged.append(g.sort_values(col, ascending=False).head(k))
+            f = pd.concat(flagged)
+            rows.append(dict(rule=f"{name}, riskiest {int(frac * 100)}%", flagged=len(f),
+                             cut_rate=f[LABEL].mean(), base_rate=lab[LABEL].mean(),
+                             lift=f[LABEL].mean() / lab[LABEL].mean(),
+                             share_of_all_cuts_caught=f[LABEL].sum() / total_cuts,
+                             worst_year_cut_rate=f.groupby("yr")[LABEL].mean().min(),
+                             best_year_cut_rate=f.groupby("yr")[LABEL].mean().max()))
+    return pd.DataFrame(rows).round(3)
+
+
+def calibration(lab):
+    d = lab[[SCORE, LABEL]].copy()
+    d["decile"] = pd.qcut(d[SCORE].rank(method="first"), 10, labels=False) + 1
+    cal = d.groupby("decile").agg(n=(LABEL, "size"), mean_predicted=(SCORE, "mean"), actual_cut_rate=(LABEL, "mean"))
+    brier = brier_score_loss(d[LABEL], d[SCORE])
+    brier_const = brier_score_loss(d[LABEL], np.full(len(d), d[LABEL].mean()))
+    return cal.round(3), brier, brier_const
+
+
+def boot_auc_gap(lab):
+    y, a, b = lab[LABEL].values, lab[SCORE].values, lab["s_yield_rule"].values
+    gaps = []
+    for _ in range(B):
+        i = rng.integers(0, len(y), len(y))
+        if y[i].min() == y[i].max():
+            continue
+        gaps.append(roc_auc_score(y[i], a[i]) - roc_auc_score(y[i], b[i]))
+    return np.percentile(gaps, [2.5, 50, 97.5])
+
+
+def avoid_vs_plain(s):
+    s = s.dropna(subset=["excess"]).copy()
+    q5 = s[s.yield_quintile == 5].copy()
+    q5["rk"] = q5.groupby("yr")[SCORE].rank(pct=True)
+    yrs = sorted(q5.yr.unique())
+
+    def stat(df):
+        diffs = []
+        for t in yrs:
+            g = df[df.yr == t]
+            diffs.append(g[g.rk <= 0.70].excess.mean() - g.excess.mean())
+        return np.nanmean(diffs) * 100, np.array(diffs) * 100
+
+    point, yearly = stat(q5)
+    firm_boot = []
+    groups = {t: q5[q5.yr == t] for t in yrs}
+    for _ in range(B):
+        parts = [g.iloc[rng.integers(0, len(g), len(g))] for g in groups.values()]
+        firm_boot.append(stat(pd.concat(parts))[0])
+    year_boot = [yearly[rng.integers(0, len(yearly), len(yearly))].mean() for _ in range(B)]
+    return point, yearly, np.percentile(firm_boot, [2.5, 97.5]), np.percentile(year_boot, [2.5, 97.5])
+
+
+def missing_sensitivity(d, s):
+    out = []
+    lab_all = d[d.yr >= 2013]
+    for name, fill in [("drop missing (main analysis)", None), ("missing = no cut", 0.0), ("missing = cut (worst case)", 1.0)]:
+        x = lab_all.copy()
+        if fill is not None:
+            x[LABEL] = x[LABEL].fillna(fill)
+        x = x.dropna(subset=[LABEL])
+        q5 = x[x.yield_quintile == 5]
+        top5 = x[x.top5]
+        t = s.copy()
+        if fill is not None:
+            t[LABEL] = t[LABEL].fillna(fill)
+        t = t.dropna(subset=[LABEL])
+        out.append(dict(assumption=name, q5_cut_rate=q5[LABEL].mean(), top5pct_cut_rate=top5[LABEL].mean(),
+                        yield10_cut_rate=x[x.yld >= 0.10][LABEL].mean(),
+                        gbm_auc=roc_auc_score(t[LABEL], t[SCORE]), yield_rule_auc=roc_auc_score(t[LABEL], t["s_yield_rule"])))
+    return pd.DataFrame(out).round(3)
+
+
+def cutters_vs_not(d):
+    base = d[(d.yield_quintile == 5)].dropna(subset=[LABEL, "excess"])
+    frames = []
+    for name, q in [("all years", base), ("excluding June 2020 (COVID rebound)", base[base.yr != 2020])]:
+        g = q.groupby(LABEL).agg(n=("symbol", "size"), mean_return_pct=("return_12m", lambda x: x.mean() * 100),
+                                  mean_excess_pts=("excess", lambda x: x.mean() * 100),
+                                  median_excess_pts=("excess", lambda x: x.median() * 100))
+        g.index = [f"{name}: did not cut", f"{name}: cut >= 25%"]
+        frames.append(g)
+    return pd.concat(frames).round(2)
+
+
+def main():
+    d = study.load()
+    s = study.walk_forward(d)
+    lab = s.dropna(subset=[LABEL])
+    ft = flag_table(lab)
+    cal, brier, brier_c = calibration(lab)
+    auc_gap = boot_auc_gap(lab)
+    point, yearly, ci_firm, ci_year = avoid_vs_plain(s)
+    ms = missing_sensitivity(d, s)
+    cv = cutters_vs_not(d)
+
+    ft.to_csv(OUT / "dividend_robustness_flag_rule.csv", index=False)
+    cal.to_csv(OUT / "dividend_robustness_calibration.csv")
+    ms.to_csv(OUT / "dividend_robustness_missing_labels.csv", index=False)
+
+    fig, ax = plt.subplots(1, 2, figsize=(11, 4.4))
+    ax[0].plot([0, cal.mean_predicted.max() * 100 + 5], [0, cal.mean_predicted.max() * 100 + 5], "k:", lw=0.8, label="perfect")
+    ax[0].plot(cal.mean_predicted * 100, cal.actual_cut_rate * 100, "o-", color="#1f4e79", label="model (deciles)")
+    ax[0].set_xlabel("predicted cut probability (%)"); ax[0].set_ylabel("actual cut rate (%)")
+    ax[0].set_title("Calibration, walk-forward 2017-2025"); ax[0].legend()
+    labs = ft.rule.str.replace(", riskiest ", "\n")
+    ax[1].bar(range(len(ft)), ft.cut_rate * 100, color=["#1f4e79", "#1f4e79", "#999", "#999"])
+    ax[1].axhline(lab[LABEL].mean() * 100, color="#c0504d", ls="--", label="all companies")
+    ax[1].set_xticks(range(len(ft))); ax[1].set_xticklabels(labs, fontsize=8)
+    ax[1].set_ylabel("% that cut next fiscal year"); ax[1].set_title("Cut rate among flagged companies"); ax[1].legend()
+    for i, v in enumerate(ft.cut_rate * 100):
+        ax[1].text(i, v + 0.8, f"{v:.0f}%", ha="center", fontsize=9)
+    plt.tight_layout(); plt.savefig(OUT / "figures" / "dividend_robustness.png", dpi=130); plt.close()
+
+    md = [
+        "# Dividend study: robustness checks", "",
+        "Same walk-forward scores as step 7 (train on years <= t-1, test 2017-2025). Model = gradient boosting, basic features.", "",
+        "## 1. Flag rule: if you flag the riskiest companies each June, how many really cut?", "",
+        ft.to_markdown(index=False), "",
+        "`lift` = flagged cut rate / overall cut rate. `share_of_all_cuts_caught` = share of all cuts that fall inside the flagged group.", "",
+        "## 2. Calibration", "",
+        cal.reset_index().to_markdown(index=False), "",
+        f"Brier score: model {brier:.4f} vs constant base-rate guess {brier_c:.4f} (lower is better).", "",
+        "## 3. Uncertainty", "",
+        f"- AUC gap, gbm minus yield-only rule: 95% bootstrap interval [{auc_gap[0]:.3f}, {auc_gap[2]:.3f}], median {auc_gap[1]:.3f} "
+        "(resampling companies).",
+        f"- Avoid-flagged-30% minus plain highest-yield quintile, mean excess return difference: **{point:+.2f} pts/yr**. "
+        f"95% interval resampling companies within years: [{ci_firm[0]:+.2f}, {ci_firm[1]:+.2f}]; "
+        f"resampling the 9 years: [{ci_year[0]:+.2f}, {ci_year[1]:+.2f}]. Yearly differences (pts): "
+        + ", ".join(f"{t}: {v:+.1f}" for t, v in zip(sorted(s.yr.unique())[0:0] or study.TEST_YEARS, yearly)) + ".",
+        "- Read: if the interval spans zero, the data cannot tell the avoidance strategy apart from doing nothing.", "",
+        "## 4. Missing-label sensitivity (294 company-years have no cut label)", "",
+        ms.to_markdown(index=False), "",
+        "## 5. Hindsight view inside the highest-yield quintile", "",
+        cv.reset_index(names="group").to_markdown(index=False), "",
+        "This uses the outcome, so it cannot be traded on. Cutters look better over all years only because of June 2020: "
+        "79 cutters in that group rebounded by about +84% after the COVID crash. Without 2020, raw returns are similar "
+        "(cutters 7.4% vs 6.7%) and cutters trail size peers by about 1.6 points more, a modest gap. That is consistent "
+        "with, but does not prove, prices already reflecting cut risk.",
+    ]
+    (OUT / "dividend_robustness.md").write_text("\n".join(md), encoding="utf-8")
+    print("\n".join(md))
+
+
+if __name__ == "__main__":
+    main()
