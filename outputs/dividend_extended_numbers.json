@@ -30,24 +30,86 @@
    "Large": 15.5
   }
  },
- "grid_min": 0.786,
+ "grid_min": 0.79,
  "grid_max": 0.809,
- "gbm_auc_ci": [
-  0.789,
-  0.824
- ],
- "gbm_minus_logit_ci": [
-  0.093,
-  0.134
- ],
- "capture20_gbm": 60.3,
+ "auc_ci": {
+  "auc_company": [
+   0.789,
+   0.808,
+   0.825
+  ],
+  "auc_year": [
+   0.782,
+   0.81,
+   0.847
+  ],
+  "gap_yield_company": [
+   0.167,
+   0.197,
+   0.231
+  ],
+  "gap_yield_year": [
+   0.118,
+   0.204,
+   0.286
+  ],
+  "gap_logit_company": [
+   0.092,
+   0.114,
+   0.136
+  ],
+  "gap_logit_year": [
+   0.065,
+   0.115,
+   0.175
+  ],
+  "gap_logit_nl_company": [
+   0.007,
+   0.024,
+   0.04
+  ],
+  "gap_logit_nl_year": [
+   0.006,
+   0.025,
+   0.058
+  ],
+  "gap_absdyld_company": [
+   0.073,
+   0.1,
+   0.129
+  ],
+  "gap_absdyld_year": [
+   0.062,
+   0.103,
+   0.171
+  ]
+ },
+ "auc_point": {
+  "yield_rule": 0.609,
+  "cut_last_year": 0.592,
+  "absdyld_rule": 0.707,
+  "logit_basic": 0.694,
+  "gbm_basic": 0.808,
+  "logit_with_lag_cut": 0.782,
+  "gbm_with_lag_cut": 0.827,
+  "logit_no_sector": 0.652,
+  "gbm_no_sector": 0.796,
+  "logit_sector_only": 0.541,
+  "gbm_sector_only": 0.539,
+  "logit_with_past_return": 0.679,
+  "gbm_with_past_return": 0.814,
+  "logit_nonlinear": 0.783,
+  "gbm_nonlinear": 0.816,
+  "rf_basic": 0.816
+ },
+ "capture20_gbm": 60.4,
  "capture20_yield": 43.5,
- "capture10_gbm": 43.2,
+ "capture10_gbm": 43.5,
  "capture10_yield": 32.1,
  "importance": {
   "Prior-year yield and its change": 0.122,
-  "Yield level and within-year rank": 0.086,
-  "Sector": 0.027,
+  "Yield level and within-year rank": 0.09,
+  "Sector": 0.026,
   "Market value (log)": 0.011
  },
  "q5_dyld_quartile_cut": {
@@ -67,14 +129,14 @@
  "no_lag_share_pct": 15.7,
  "flag": {
   "Model, riskiest 5%": {
-   "cut_rate": 0.457,
-   "lift": 5.919,
-   "share_of_all_cuts_caught": 0.296
+   "cut_rate": 0.452,
+   "lift": 5.863,
+   "share_of_all_cuts_caught": 0.293
   },
   "Model, riskiest 10%": {
-   "cut_rate": 0.334,
-   "lift": 4.331,
-   "share_of_all_cuts_caught": 0.432
+   "cut_rate": 0.336,
+   "lift": 4.36,
+   "share_of_all_cuts_caught": 0.435
   },
   "Yield only, riskiest 5%": {
    "cut_rate": 0.322,
@@ -88,20 +150,20 @@
   }
  },
  "brier": [
-  0.0595,
+  0.0594,
   0.0712
  ],
- "decile_spread_mean": 4.32,
- "decile_spread_t": 0.69,
+ "decile_spread_mean": 4.1,
+ "decile_spread_t": 0.63,
  "decile_spread_pos_years": 4,
  "fm": [
   {
    "sample": "All companies",
    "spec": "Predicted-risk rank",
    "variable": "Predicted-risk rank",
-   "coef": 2.21,
-   "se": 5.34,
-   "t": 0.41
+   "coef": 2.09,
+   "se": 5.36,
+   "t": 0.39
   },
   {
    "sample": "All companies",
@@ -115,33 +177,33 @@
    "sample": "All companies",
    "spec": "Predicted-risk rank + yield rank + size rank",
    "variable": "Predicted-risk rank",
-   "coef": 4.11,
-   "se": 6.18,
-   "t": 0.67
+   "coef": 3.94,
+   "se": 6.22,
+   "t": 0.63
   },
   {
    "sample": "All companies",
    "spec": "Predicted-risk rank + yield rank + size rank",
    "variable": "Yield rank",
-   "coef": -4.24,
-   "se": 4.47,
-   "t": -0.95
+   "coef": -4.22,
+   "se": 4.48,
+   "t": -0.94
   },
   {
    "sample": "All companies",
    "spec": "Predicted-risk rank + yield rank + size rank",
    "variable": "Size rank",
-   "coef": 3.18,
-   "se": 2.96,
-   "t": 1.07
+   "coef": 3.09,
+   "se": 2.97,
+   "t": 1.04
   },
   {
    "sample": "Highest-yield quintile only",
    "spec": "Predicted-risk rank",
    "variable": "Predicted-risk rank",
-   "coef": 6.24,
-   "se": 10.61,
-   "t": 0.59
+   "coef": 6.19,
+   "se": 10.68,
+   "t": 0.58
   },
   {
    "sample": "Highest-yield quintile only",
@@ -155,39 +217,285 @@
    "sample": "Highest-yield quintile only",
    "spec": "Predicted-risk rank + yield rank + size rank",
    "variable": "Predicted-risk rank",
-   "coef": 10.19,
-   "se": 11.84,
-   "t": 0.86
+   "coef": 10.14,
+   "se": 11.93,
+   "t": 0.85
   },
   {
    "sample": "Highest-yield quintile only",
    "spec": "Predicted-risk rank + yield rank + size rank",
    "variable": "Yield rank",
-   "coef": -28.44,
-   "se": 14.19,
-   "t": -2.0
+   "coef": -28.64,
+   "se": 14.28,
+   "t": -2.01
   },
   {
    "sample": "Highest-yield quintile only",
    "spec": "Predicted-risk rank + yield rank + size rank",
    "variable": "Size rank",
-   "coef": 3.19,
+   "coef": 3.28,
    "se": 3.22,
-   "t": 0.99
+   "t": 1.02
   }
  ],
  "sens_ew30": {
   "frac": "30%",
   "weighting": "Equal",
   "plain": -1.28,
-  "kept": -1.52,
-  "diff": -0.25,
-  "lo": -2.18,
-  "hi": 1.53,
+  "kept": -1.5,
+  "diff": -0.22,
+  "lo": -2.54,
+  "hi": 2.09,
   "pos": "3/9"
  },
  "sens_all_diff_range": [
-  -1.41,
-  0.31
- ]
+  -1.39,
+  0.32
+ ],
+ "avoid30_ew": {
+  "diff": -0.22,
+  "lo": -2.54,
+  "hi": 2.09,
+  "mde": 3.2,
+  "t": -0.22,
+  "yearly_sd": 3.01,
+  "q5_yearly_sd": 11.85,
+  "q5_mean": -1.28,
+  "q5_t": -0.32,
+  "yr_min": [
+   2022,
+   -4.7
+  ],
+  "yr_max": [
+   2024,
+   4.0
+  ]
+ },
+ "sector_adj": [
+  {
+   "weighting": "Equal",
+   "measure": "Raw",
+   "plain": -1.28,
+   "kept": -1.5,
+   "diff": -0.22,
+   "lo": -2.54,
+   "hi": 2.09,
+   "t": -0.22
+  },
+  {
+   "weighting": "Equal",
+   "measure": "Sector-adjusted",
+   "plain": 0.52,
+   "kept": 0.9,
+   "diff": 0.37,
+   "lo": -1.24,
+   "hi": 1.99,
+   "t": 0.53
+  },
+  {
+   "weighting": "Value",
+   "measure": "Raw",
+   "plain": 0.21,
+   "kept": 0.53,
+   "diff": 0.32,
+   "lo": -1.37,
+   "hi": 2.0,
+   "t": 0.44
+  },
+  {
+   "weighting": "Value",
+   "measure": "Sector-adjusted",
+   "plain": 1.13,
+   "kept": 1.69,
+   "diff": 0.56,
+   "lo": -0.8,
+   "hi": 1.92,
+   "t": 0.96
+  }
+ ],
+ "ge20": {
+  "n": 57,
+  "cut": 94.7,
+  "n_all": 60,
+  "by_year": {
+   "2013": 6,
+   "2014": 4,
+   "2015": 3,
+   "2016": 5,
+   "2017": 2,
+   "2018": 2,
+   "2019": 5,
+   "2020": 13,
+   "2021": 1,
+   "2022": 8,
+   "2023": 5,
+   "2024": 1,
+   "2025": 2
+  },
+  "y10_to_20_n": 296,
+  "y10_to_20_cut": 39.9
+ },
+ "special": [
+  {
+   "group": "Highest quintile (Q5)",
+   "n": 2581,
+   "cut": 18.4,
+   "n2": 2524,
+   "cut2": 16.7
+  },
+  {
+   "group": "Top 5\\% each June",
+   "n": 652,
+   "cut": 35.9,
+   "n2": 595,
+   "cut2": 30.3
+  },
+  {
+   "group": "Yield $\\geq$ 10\\%",
+   "n": 353,
+   "cut": 48.7,
+   "n2": 296,
+   "cut2": 39.9
+  },
+  {
+   "group": "Q5, 2013 formation only",
+   "n": 175,
+   "cut": 39.4,
+   "n2": 169,
+   "cut2": 37.3
+  },
+  {
+   "group": "All companies",
+   "n": 12966,
+   "cut": 8.1,
+   "n2": 12909,
+   "cut2": 7.7
+  }
+ ],
+ "strict_link_dropped_lags": 29,
+ "checks": [
+  {
+   "check": "Main specification",
+   "n": 9206,
+   "cut": 7.712,
+   "gbm": 0.808,
+   "logit_nl": 0.783,
+   "absd": 0.707,
+   "yld": 0.609,
+   "top5": 45.217
+  },
+  {
+   "check": "Excluding yield $\\geq$ 20\\%",
+   "n": 9167,
+   "cut": 7.352,
+   "gbm": 0.798,
+   "logit_nl": 0.772,
+   "absd": 0.702,
+   "yld": 0.589,
+   "top5": 40.175
+  },
+  {
+   "check": "Strict ticker link",
+   "n": 9206,
+   "cut": 7.712,
+   "gbm": 0.811,
+   "logit_nl": 0.786,
+   "absd": 0.708,
+   "yld": 0.609,
+   "top5": 45.652
+  },
+  {
+   "check": "Purged training",
+   "n": 9206,
+   "cut": 7.712,
+   "gbm": 0.803,
+   "logit_nl": 0.768,
+   "absd": 0.706,
+   "yld": 0.609,
+   "top5": 43.913
+  }
+ ],
+ "prose": {
+  "n_symbols": 1760,
+  "median_obs_per_symbol": 8.0,
+  "companies_per_year": [
+   2013,
+   893,
+   2021,
+   1102
+  ],
+  "q5_cutoff": [
+   3.8,
+   3.1,
+   5.1
+  ],
+  "top5_cutoff": 7.5,
+  "n_yield_ge10": 363,
+  "share_yield_ge10_pct": 2.7,
+  "max_yield_pct": 48.4,
+  "sector_share_pct": {
+   "Financial Services": 20.4,
+   "Industrials": 17.3,
+   "Consumer Cyclical": 12.2,
+   "Real Estate": 11.2,
+   "Basic Materials": 7.6,
+   "Technology": 7.4,
+   "Consumer Defensive": 5.8,
+   "Utilities": 5.8,
+   "Energy": 5.2,
+   "Healthcare": 4.3,
+   "Communication Services": 2.6,
+   "Other": 0.3
+  },
+  "re_in_q5_pct": 56.8,
+  "re_share_of_q5_pct": 32.0,
+  "re_fin_share_of_q5_pct": 50.9,
+  "missing_label_per_year": [
+   12,
+   35
+  ],
+  "missing_return": 31,
+  "no_record": {
+   "n": 2041,
+   "share_pct": 15.7,
+   "cut": 16.4,
+   "n2013": 878,
+   "n_later": 1163,
+   "cut_later": 16.2,
+   "cut_with_record": 6.6,
+   "later_all": 1195,
+   "later_reentrants": 328
+  },
+  "symbols_with_gaps": 272,
+  "symbols_multi_name": 45,
+  "duplicate_company_years": 3,
+  "return_at_cap": 2,
+  "return_min": -0.9995,
+  "pooled_top5_cut_pct": 38.9,
+  "train_sizes": [
+   3760,
+   11962
+  ],
+  "n_test": 9206,
+  "n_test_cuts": 710,
+  "q5_cutters_2020": {
+   "n": 79,
+   "mean_ret_pct": 84.0
+  },
+  "q5_ex2020": {
+   "0.0": {
+    "return_12m": 6.68,
+    "excess": -1.39
+   },
+   "1.0": {
+    "return_12m": 7.43,
+    "excess": -2.99
+   }
+  },
+  "q5_by_year_excess_range": [
+   -14.7,
+   16.7
+  ],
+  "q5_yearly_excess_sd_13y": 10.6
+ }
 }

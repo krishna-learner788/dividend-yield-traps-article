@@ -2,7 +2,9 @@
 Step 8: robustness checks for the dividend-cut study (reuses step 7's walk-forward scores).
   1. Flag-rule table: flag the riskiest 5% / 10% of each June's companies, how many really cut?
   2. Calibration of the gbm cut probabilities (deciles + Brier score vs a constant guess).
-  3. Uncertainty: bootstrap CIs for the AUC gap and for 'avoid flagged' minus 'plain top quintile'.
+  3. Uncertainty: clustered bootstrap CIs for the AUC and the AUC gap (by company and by year) and a t-interval,
+     with minimum detectable effect, for 'avoid flagged' minus 'plain top quintile' (only 9 yearly observations,
+     so a percentile bootstrap would undercover and depends on the seed).
   4. Missing-label sensitivity: treat the 294 unlabeled rows as cuts / as non-cuts.
   5. What happened to returns of eventual cutters vs non-cutters inside the top quintile (hindsight view).
 Output: outputs/dividend_robustness.md, outputs/dividend_robustness_*.csv, outputs/figures/dividend_robustness.png
@@ -16,6 +18,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from scipy import stats
 from sklearn.metrics import brier_score_loss, roc_auc_score
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -58,15 +61,34 @@ def calibration(lab):
     return cal.round(3), brier, brier_const
 
 
-def boot_auc_gap(lab):
-    y, a, b = lab[LABEL].values, lab[SCORE].values, lab["s_yield_rule"].values
-    gaps = []
+def boot_auc(lab, score, other=None, cluster="symbol", B=1000, seed=42):
+    """95% percentile interval for AUC(score), or AUC(score) - AUC(other), resampling whole clusters
+    (cluster='symbol': companies; cluster='yr': formation years; cluster=None: single company-years)."""
+    r = np.random.default_rng(seed)
+    y, a = lab[LABEL].values, lab[score].values
+    b = lab[other].values if other else None
+    keys = np.arange(len(y)) if cluster is None else lab[cluster].values
+    groups = {k: np.where(keys == k)[0] for k in np.unique(keys)}
+    ks = np.array(list(groups))
+    out = []
     for _ in range(B):
-        i = rng.integers(0, len(y), len(y))
-        if y[i].min() == y[i].max():
+        ii = np.concatenate([groups[k] for k in r.choice(ks, len(ks))])
+        if y[ii].min() == y[ii].max():
             continue
-        gaps.append(roc_auc_score(y[i], a[i]) - roc_auc_score(y[i], b[i]))
-    return np.percentile(gaps, [2.5, 50, 97.5])
+        v = roc_auc_score(y[ii], a[ii])
+        out.append(v - roc_auc_score(y[ii], b[ii]) if other else v)
+    return np.percentile(out, [2.5, 50, 97.5])
+
+
+def t_interval(x, level=0.95):
+    """Mean, t-based interval and minimum detectable effect (80% power, 5% two-sided) of yearly values."""
+    x = np.asarray(x, float)
+    x = x[~np.isnan(x)]
+    n = len(x)
+    se = x.std(ddof=1) / np.sqrt(n)
+    tc = stats.t.ppf(1 - (1 - level) / 2, n - 1)
+    mde = (tc + stats.t.ppf(0.80, n - 1)) * se
+    return x.mean(), x.mean() - tc * se, x.mean() + tc * se, mde, x.mean() / se
 
 
 def avoid_vs_plain(s):
@@ -88,8 +110,7 @@ def avoid_vs_plain(s):
     for _ in range(B):
         parts = [g.iloc[rng.integers(0, len(g), len(g))] for g in groups.values()]
         firm_boot.append(stat(pd.concat(parts))[0])
-    year_boot = [yearly[rng.integers(0, len(yearly), len(yearly))].mean() for _ in range(B)]
-    return point, yearly, np.percentile(firm_boot, [2.5, 97.5]), np.percentile(year_boot, [2.5, 97.5])
+    return point, yearly, np.percentile(firm_boot, [2.5, 97.5]), t_interval(yearly)
 
 
 def missing_sensitivity(d, s):
@@ -130,8 +151,11 @@ def main():
     lab = s.dropna(subset=[LABEL])
     ft = flag_table(lab)
     cal, brier, brier_c = calibration(lab)
-    auc_gap = boot_auc_gap(lab)
-    point, yearly, ci_firm, ci_year = avoid_vs_plain(s)
+    gap_co = boot_auc(lab, SCORE, "s_yield_rule", "symbol")
+    gap_yr = boot_auc(lab, SCORE, "s_yield_rule", "yr")
+    auc_co = boot_auc(lab, SCORE, None, "symbol")
+    auc_yr = boot_auc(lab, SCORE, None, "yr")
+    point, yearly, ci_firm, tint = avoid_vs_plain(s)
     ms = missing_sensitivity(d, s)
     cv = cutters_vs_not(d)
 
@@ -163,13 +187,18 @@ def main():
         cal.reset_index().to_markdown(index=False), "",
         f"Brier score: model {brier:.4f} vs constant base-rate guess {brier_c:.4f} (lower is better).", "",
         "## 3. Uncertainty", "",
-        f"- AUC gap, gbm minus yield-only rule: 95% bootstrap interval [{auc_gap[0]:.3f}, {auc_gap[2]:.3f}], median {auc_gap[1]:.3f} "
-        "(resampling companies).",
+        f"- AUC of the gbm: 95% interval {auc_co[0]:.3f}-{auc_co[2]:.3f} resampling companies, "
+        f"{auc_yr[0]:.3f}-{auc_yr[2]:.3f} resampling the 9 formation years.",
+        f"- AUC gap, gbm minus yield-only rule: {gap_co[1]:.3f}; 95% interval {gap_co[0]:.3f}-{gap_co[2]:.3f} (companies), "
+        f"{gap_yr[0]:.3f}-{gap_yr[2]:.3f} (years).",
         f"- Avoid-flagged-30% minus plain highest-yield quintile, mean excess return difference: **{point:+.2f} pts/yr**. "
-        f"95% interval resampling companies within years: [{ci_firm[0]:+.2f}, {ci_firm[1]:+.2f}]; "
-        f"resampling the 9 years: [{ci_year[0]:+.2f}, {ci_year[1]:+.2f}]. Yearly differences (pts): "
-        + ", ".join(f"{t}: {v:+.1f}" for t, v in zip(sorted(s.yr.unique())[0:0] or study.TEST_YEARS, yearly)) + ".",
-        "- Read: if the interval spans zero, the data cannot tell the avoidance strategy apart from doing nothing.", "",
+        f"Primary interval, t-based on the 9 yearly differences (8 d.f.): [{tint[1]:+.2f}, {tint[2]:+.2f}], t = {tint[4]:+.2f}. "
+        f"Minimum detectable effect (80% power, 5% test) = {tint[3]:.1f} pts/yr. "
+        f"For reference, resampling companies within years (conditional on the 9 years, so too narrow): "
+        f"[{ci_firm[0]:+.2f}, {ci_firm[1]:+.2f}]. Yearly differences (pts): "
+        + ", ".join(f"{t}: {v:+.1f}" for t, v in zip(study.TEST_YEARS, yearly)) + ".",
+        "- Read: if the interval spans zero, the data cannot tell the avoidance strategy apart from doing nothing; "
+        "effects smaller than the minimum detectable effect could not have been found.", "",
         "## 4. Missing-label sensitivity (294 company-years have no cut label)", "",
         ms.to_markdown(index=False), "",
         "## 5. Hindsight view inside the highest-yield quintile", "",

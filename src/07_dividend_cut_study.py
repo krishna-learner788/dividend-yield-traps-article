@@ -12,6 +12,10 @@ Design
   * Features known at formation: yield, ln market value, within-year yield rank, sector, yield one year
     earlier and its change. The lagged cut flag is a separate variant (its fiscal year may not be fully
     reported at the June formation date, so it is treated as slightly optimistic).
+  * Fair baselines: besides "yield" and "cut last year" there is a one-feature rule on |change in yield|
+    and a logistic regression that is given the nonlinear terms the gradient-boosting model can find.
+  * Early stopping is switched OFF so that every model really uses 200 boosting iterations in every year
+    (scikit-learn turns it on automatically above 10,000 training rows, which changed 2024 and 2025).
   * Part 2: a yield-trap-avoidance portfolio built from the walk-forward model scores.
 Run: python -I src/07_dividend_cut_study.py
 """
@@ -37,29 +41,40 @@ LABEL = "dividend_cut_next_fiscal_year"
 
 
 # ------------------------------------------------------------------------------ data
-def load():
+def load(strict_link=False):
+    """strict_link=True drops every lagged variable whose previous-year row carries a different company
+    name under the same ticker symbol (guards against ticker reuse; it also drops genuine renames)."""
     d = pd.read_csv(ROOT / "data" / "external" / "dividend-yield-traps.csv")
     d["yr"] = d.formation_month_end // 10000
     d = d.rename(columns={"dividend_yield": "yld", "excess_vs_size_peers_12m": "excess"})
     d["ln_mv"] = np.log(d.market_value_usd)
     d["yld_rank"] = d.groupby("yr").yld.rank(pct=True)
     d["top5"] = d.yld_rank > 0.95                       # per-June top 5% (the README's definition)
-    prev = d[["symbol", "yr", "yld", LABEL]].copy()
+    prev = d[["symbol", "yr", "company", "yld", LABEL]].copy()
     prev["yr"] += 1
-    prev = prev.rename(columns={"yld": "yld_lag", LABEL: "cut_lag"})
+    prev = prev.rename(columns={"yld": "yld_lag", LABEL: "cut_lag", "company": "company_lag"})
     d = d.merge(prev, on=["symbol", "yr"], how="left")
     prev_r = d[["symbol", "yr", "return_12m", "excess"]].copy()
     prev_r["yr"] += 1                           # return over the 12 months up to this June: known at formation
     prev_r = prev_r.rename(columns={"return_12m": "ret_lag", "excess": "exc_lag"})
     d = d.merge(prev_r, on=["symbol", "yr"], how="left")
+    if strict_link:
+        bad = d.company_lag.notna() & (d.company_lag != d.company)
+        d.loc[bad, ["yld_lag", "cut_lag", "ret_lag", "exc_lag"]] = np.nan
     d["d_yld"] = d.yld - d.yld_lag
     d["has_lag"] = d.yld_lag.notna().astype(float)
+    # nonlinear terms: the change in yield matters in both directions (U-shape), so a fair linear model needs them
+    d["abs_dyld"] = d.d_yld.abs()
+    d["dyld_sq"] = d.d_yld ** 2
+    d["yld_sq"] = d.yld ** 2
+    d["dyld_up"] = d.d_yld.clip(lower=0)
+    d["dyld_dn"] = (-d.d_yld).clip(lower=0)
     d = pd.concat([d, pd.get_dummies(d.sector, prefix="sec", dtype=float)], axis=1)
     return d
 
 
-SEC = None
 BASE = ["yld", "ln_mv", "yld_rank", "yld_lag", "d_yld", "has_lag"]
+NONLIN = ["abs_dyld", "dyld_sq", "yld_sq", "dyld_up", "dyld_dn"]
 
 
 def models(feats):
@@ -67,7 +82,7 @@ def models(feats):
         "logit": (make_pipeline(SimpleImputer(strategy="median"), StandardScaler(),
                                 LogisticRegression(C=0.5, max_iter=1000)), feats),
         "gbm": (HistGradientBoostingClassifier(max_depth=3, learning_rate=0.05, max_iter=200,
-                                               l2_regularization=1.0, random_state=0), feats),
+                                               l2_regularization=1.0, early_stopping=False, random_state=0), feats),
     }
 
 
@@ -75,8 +90,7 @@ def models(feats):
 def descriptive(d):
     lab = d.dropna(subset=[LABEL])
     q = lab.groupby("yield_quintile").agg(n=("symbol", "size"), median_yield=("yld", "median"),
-                                          cut_rate=(LABEL, "mean"),
-                                          missing_label=(LABEL, lambda s: 0))
+                                          cut_rate=(LABEL, "mean"))
     q["missing_label"] = d.groupby("yield_quintile")[LABEL].apply(lambda s: s.isna().mean())
     q["cut_ci95"] = 1.96 * np.sqrt(q.cut_rate * (1 - q.cut_rate) / q.n)
     q["mean_excess_pts"] = d.groupby("yield_quintile").excess.mean() * 100
@@ -90,17 +104,23 @@ def descriptive(d):
 
 
 # ------------------------------------------------------------------------------ walk-forward
-def walk_forward(d):
+def walk_forward(d, embargo=0, only=None):
+    """embargo=k drops the k most recent training years (a purge: labels of year t-1 may not be fully
+    known in June of t). only=("basic",) restricts the model variants that are fitted."""
     sec = [c for c in d.columns if c.startswith("sec_")]
     variants = {"basic": BASE + sec, "with_lag_cut": BASE + sec + ["cut_lag"],
                 "no_sector": BASE, "sector_only": sec,
-                "with_past_return": BASE + sec + ["ret_lag", "exc_lag"]}
+                "with_past_return": BASE + sec + ["ret_lag", "exc_lag"],
+                "nonlinear": BASE + sec + NONLIN}
+    if only:
+        variants = {k: v for k, v in variants.items() if k in only}
     scored = []                                   # one row per test company-year with every score
     for t in TEST_YEARS:
-        tr = d[(d.yr <= t - 1)].dropna(subset=[LABEL])
+        tr = d[(d.yr <= t - 1 - embargo)].dropna(subset=[LABEL])
         te = d[d.yr == t].copy()
         te["s_yield_rule"] = te.yld
         te["s_cut_last_year"] = te.cut_lag.fillna(0.0)
+        te["s_absdyld_rule"] = te.abs_dyld.fillna(tr.abs_dyld.median())   # one-feature rule: size of last year's yield move
         for vname, feats in variants.items():
             for mname, (mdl, f) in models(feats).items():
                 mdl.fit(tr[f], tr[LABEL].astype(int))
@@ -128,7 +148,7 @@ def evaluate(s):
                          min_year_auc=np.nanmin(list(aucs.values())),
                          avg_precision=average_precision_score(lab[LABEL], lab[c]),
                          precision_top5pct=np.mean(hit)))
-    res = pd.DataFrame(rows).sort_values("pooled_auc", ascending=False).round(4)
+    res = pd.DataFrame(rows).sort_values("pooled_auc", ascending=False)   # unrounded: tables round once, at the end
     return res, pd.DataFrame(per_year)
 
 
@@ -170,6 +190,7 @@ def main():
     ptab, pyear, diff = portfolios(s)
 
     q.to_csv(OUT / "dividend_quintile_check.csv")
+    res = res.round(4)
     res.to_csv(OUT / "dividend_cut_model_results.csv", index=False)
     per_year_auc.to_csv(OUT / "dividend_cut_auc_by_year.csv", index=False)
     ptab.to_csv(OUT / "dividend_portfolio_results.csv", index=False)

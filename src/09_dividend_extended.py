@@ -232,11 +232,12 @@ disp = {"gbm_with_lag_cut": "Gradient boosting + last year's cut flag", "gbm_bas
         "logit_with_lag_cut": "Logistic regression + last year's cut flag", "logit_basic": "Logistic regression",
         "logit_no_sector": "Logistic regression, no sector", "yield_rule": "Yield rule",
         "cut_last_year": "Persistence rule (cut last year)", "gbm_sector_only": "Gradient boosting, sector only",
-        "logit_sector_only": "Logistic regression, sector only"}
+        "logit_sector_only": "Logistic regression, sector only",
+        "logit_nonlinear": "Logistic regression + nonlinear terms", "absdyld_rule": "Rule: size of last year's yield change"}
 res2 = res.copy()
 res2["Model"] = res2.strategy.map(disp)
-order = ["gbm_with_lag_cut", "gbm_basic", "rf_basic", "gbm_with_past_return", "gbm_no_sector", "logit_with_lag_cut", "logit_basic", "logit_no_sector",
-         "yield_rule", "cut_last_year", "gbm_sector_only", "logit_sector_only"]
+order = ["gbm_with_lag_cut", "gbm_basic", "rf_basic", "gbm_with_past_return", "gbm_no_sector", "logit_with_lag_cut", "logit_basic", "logit_no_sector", "logit_nonlinear",
+         "yield_rule", "absdyld_rule", "cut_last_year", "gbm_sector_only", "logit_sector_only"]
 res2 = res2.set_index("strategy").loc[order].reset_index()
 res2["Model"] = res2.strategy.map(disp)
 tabular(res2[["Model", "pooled_auc", "mean_year_auc", "min_year_auc", "avg_precision", "precision_top5pct"]],
@@ -253,35 +254,32 @@ for depth in (2, 3, 4):
         for t in TEST_YEARS:
             tr = d[d.yr <= t - 1].dropna(subset=[LABEL]); te = d[(d.yr == t)].dropna(subset=[LABEL])
             m = HistGradientBoostingClassifier(max_depth=depth, learning_rate=0.05, max_iter=iters,
-                                               l2_regularization=1.0, random_state=0).fit(tr[FEATS], tr[LABEL].astype(int))
+                                               l2_regularization=1.0, early_stopping=False, random_state=0).fit(tr[FEATS], tr[LABEL].astype(int))
             sc.append(pd.DataFrame({"y": te[LABEL].values, "p": m.predict_proba(te[FEATS])[:, 1]}))
         sc = pd.concat(sc)
         grid.append(dict(depth=depth, iterations=iters, pooled_auc=roc_auc_score(sc.y, sc.p)))
 grid = pd.DataFrame(grid)
 gp = grid.pivot(index="depth", columns="iterations", values="pooled_auc").round(3).reset_index()
 gp.columns = ["Tree depth"] + [f"{c} iterations" for c in gp.columns[1:]]
-tabular(gp, "t_grid", fmt={c: "{:.3f}" for c in gp.columns[1:]}, align="lrrr")
+tabular(gp, "t_grid", fmt={c: "{:.3f}" for c in gp.columns[1:]} | {"Tree depth": "{:.0f}"}, align="lrrr")
 md("GBM hyperparameter sensitivity (pooled AUC)", gp)
 NUMS["grid_min"] = round(float(grid.pooled_auc.min()), 3); NUMS["grid_max"] = round(float(grid.pooled_auc.max()), 3)
 
-# bootstrap CI for main model AUC and for AUC gap vs logistic
-y = lab[LABEL].values
-boot = []
-for _ in range(1000):
-    i = rng.integers(0, len(y), len(y))
-    boot.append(roc_auc_score(y[i], lab.s_gbm_basic.values[i]))
-NUMS["gbm_auc_ci"] = [round(float(v), 3) for v in np.percentile(boot, [2.5, 97.5])]
-gap_logit = []
-for _ in range(1000):
-    i = rng.integers(0, len(y), len(y))
-    gap_logit.append(roc_auc_score(y[i], lab.s_gbm_basic.values[i]) - roc_auc_score(y[i], lab.s_logit_basic.values[i]))
-NUMS["gbm_minus_logit_ci"] = [round(float(v), 3) for v in np.percentile(gap_logit, [2.5, 97.5])]
+# clustered bootstrap intervals (companies; formation years) for the main model AUC and for AUC gaps
+CI = {}
+for tag, other in [("auc", None), ("gap_yield", "s_yield_rule"), ("gap_logit", "s_logit_basic"),
+                   ("gap_logit_nl", "s_logit_nonlinear"), ("gap_absdyld", "s_absdyld_rule")]:
+    for cl, cn in [("symbol", "company"), ("yr", "year")]:
+        v = rob.boot_auc(lab, "s_gbm_basic", other, cl)
+        CI[f"{tag}_{cn}"] = [round(float(v[0]), 3), round(float(v[1]), 3), round(float(v[2]), 3)]
+NUMS["auc_ci"] = CI
+NUMS["auc_point"] = {c[2:]: round(float(roc_auc_score(lab[LABEL], lab[c])), 3) for c in lab.columns if c.startswith("s_")}
 
 # ROC / PR figure
 fig, ax = plt.subplots(1, 2, figsize=(6.4, 3.0))
 for col, nm, c, ls in [("s_gbm_basic", "Gradient boosting", BLUE, "-"), ("s_rf_basic", "Random forest", LBLUE, "-"),
                        ("s_logit_basic", "Logistic regression", GREY, "-"), ("s_yield_rule", "Yield rule", RED, "--"),
-                       ("s_cut_last_year", "Persistence rule", "#c9a227", ":")]:
+                       ("s_absdyld_rule", "Yield-change rule", "#2e8b57", "-."), ("s_cut_last_year", "Persistence rule", "#c9a227", ":")]:
     fpr, tpr, _ = roc_curve(lab[LABEL], lab[col]); ax[0].plot(fpr, tpr, color=c, ls=ls, label=f"{nm} ({roc_auc_score(lab[LABEL], lab[col]):.2f})")
     pr, rc, _ = precision_recall_curve(lab[LABEL], lab[col]); ax[1].plot(rc, pr, color=c, ls=ls)
 ax[0].plot([0, 1], [0, 1], color="k", lw=.5, ls=":")
@@ -292,11 +290,12 @@ savefig("fig3_roc_pr")
 # AUC by year
 fig, ax = plt.subplots(figsize=(4.8, 2.9))
 for strat, nm, c, ls, mk in [("gbm_basic", "Gradient boosting", BLUE, "-", "o"), ("logit_basic", "Logistic regression", GREY, "-", "s"),
-                             ("yield_rule", "Yield rule", RED, "--", "^"), ("cut_last_year", "Persistence rule", "#c9a227", ":", "d")]:
+                             ("yield_rule", "Yield rule", RED, "--", "^"), ("absdyld_rule", "Yield-change rule", "#2e8b57", "-.", "v"),
+                             ("cut_last_year", "Persistence rule", "#c9a227", ":", "d")]:
     g = per_year[per_year.strategy == strat]
     ax.plot(g.year, g.auc, ls=ls, marker=mk, ms=3.5, color=c, label=nm)
 ax.axhline(.5, color="k", lw=.5, ls=":"); ax.set_xlabel("Test year (June formation)"); ax.set_ylabel("AUC")
-ax.legend(frameon=False, ncol=4, loc="lower center", bbox_to_anchor=(0.5, 1.0), fontsize=7); ax.set_ylim(.4, .95)
+ax.legend(frameon=False, ncol=3, loc="lower center", bbox_to_anchor=(0.5, 1.0), fontsize=7); ax.set_ylim(.4, .95)
 savefig("fig4_auc_by_year")
 
 # gain (capture) curve
@@ -327,7 +326,7 @@ imp = {k: [] for k in groups}
 for t in TEST_YEARS:
     tr = d[d.yr <= t - 1].dropna(subset=[LABEL]); te = d[d.yr == t].dropna(subset=[LABEL]).reset_index(drop=True)
     m = HistGradientBoostingClassifier(max_depth=3, learning_rate=0.05, max_iter=200, l2_regularization=1.0,
-                                       random_state=0).fit(tr[FEATS], tr[LABEL].astype(int))
+                                       early_stopping=False, random_state=0).fit(tr[FEATS], tr[LABEL].astype(int))
     base = roc_auc_score(te[LABEL], m.predict_proba(te[FEATS])[:, 1])
     for k, cols in groups.items():
         drops = []
@@ -406,7 +405,7 @@ NUMS["flag"] = ft.set_index("rule")[["cut_rate", "lift", "share_of_all_cuts_caug
 cal, brier, brier_c = rob.calibration(lab)
 cal_t = cal.reset_index()
 tabular(cal_t, "t_calibration", header=["Risk decile", "Observations", "Mean predicted", "Actual cut rate"],
-        fmt={"decile": "{:.0f}", "mean_predicted": "{:.3f}", "actual_cut_rate": "{:.3f}"}, align="rrrr")
+        fmt={"decile": "{:.0f}", "n": "{:,.0f}", "mean_predicted": "{:.3f}", "actual_cut_rate": "{:.3f}"}, align="rrrr")
 NUMS["brier"] = [round(brier, 4), round(brier_c, 4)]
 fig, ax = plt.subplots(figsize=(3.6, 3.2))
 ax.plot([0, 40], [0, 40], "k:", lw=.8, label="Perfect calibration")
@@ -479,17 +478,17 @@ NUMS["fm"] = fmt_df.round(2).to_dict("records")
 # avoidance sensitivity: exclusion fraction, EW and VW
 q5 = rets[rets.yield_quintile == 5].copy()
 q5["risk_rank"] = q5.groupby("yr").s_gbm_basic.rank(pct=True)
-def port(df, weight):
+def port(df, weight, col="excess"):
     if weight == "vw":
-        return df.groupby("yr").apply(lambda g: np.average(g.excess, weights=g.market_value_usd), include_groups=False) * 100
-    return df.groupby("yr").excess.mean() * 100
+        return df.groupby("yr").apply(lambda g: np.average(g[col], weights=g.market_value_usd), include_groups=False) * 100
+    return df.groupby("yr")[col].mean() * 100
 plain = {w: port(q5, w) for w in ("ew", "vw")}
 sens = []
 for frac in (0.10, 0.20, 0.30, 0.40, 0.50):
     for w in ("ew", "vw"):
         kept = q5[q5.risk_rank <= 1 - frac]
         dif = port(kept, w) - plain[w]
-        lo_b, hi_b = np.percentile([dif.values[rng.integers(0, len(dif), len(dif))].mean() for _ in range(2000)], [2.5, 97.5])
+        _, lo_b, hi_b, mde_, _ = rob.t_interval(dif.values)      # t-interval, 8 d.f.: deterministic and not too narrow
         sens.append(dict(frac=f"{int(frac * 100)}%", weighting="Equal" if w == "ew" else "Value", plain=plain[w].mean(), kept=port(kept, w).mean(),
                          diff=dif.mean(), lo=lo_b, hi=hi_b, pos=f"{int((dif > 0).sum())}/{len(dif)}"))
 sens = pd.DataFrame(sens)
@@ -498,6 +497,29 @@ tabular(sens, "t_sensitivity", header=["Share removed", "Weighting", "Plain Q5 (
 md("Avoidance sensitivity", sens.round(2))
 NUMS["sens_ew30"] = sens[(sens.frac == "30%") & (sens.weighting == "Equal")].round(2).to_dict("records")[0]
 NUMS["sens_all_diff_range"] = [round(float(sens["diff"].min()), 2), round(float(sens["diff"].max()), 2)]
+_d30 = port(q5[q5.risk_rank <= 0.70], "ew") - plain["ew"]
+_m, _lo, _hi, _mde, _tt = rob.t_interval(_d30.values)
+NUMS["avoid30_ew"] = dict(diff=round(float(_m), 2), lo=round(float(_lo), 2), hi=round(float(_hi), 2), mde=round(float(_mde), 2),
+                          t=round(float(_tt), 2), yearly_sd=round(float(_d30.std(ddof=1)), 2),
+                          q5_yearly_sd=round(float(plain["ew"].std(ddof=1)), 2),
+                          q5_mean=round(float(plain["ew"].mean()), 2), q5_t=round(float(plain["ew"].mean() / (plain["ew"].std(ddof=1) / 3)), 2),
+                          yr_min=[int(_d30.idxmin()), round(float(_d30.min()), 1)], yr_max=[int(_d30.idxmax()), round(float(_d30.max()), 1)])
+
+# sector-adjusted returns: excess minus the mean excess of all companies of the same sector in the same June
+sec_mean = d.groupby(["yr", "sector"]).excess.mean().rename("sec_mean").reset_index()
+q5 = q5.merge(sec_mean, on=["yr", "sector"], how="left")
+q5["exc_sec"] = q5.excess - q5.sec_mean
+adj = []
+for w in ("ew", "vw"):
+    for nm, col in [("Raw", "excess"), ("Sector-adjusted", "exc_sec")]:
+        pl = port(q5, w, col); kp = port(q5[q5.risk_rank <= 0.70], w, col); df_ = kp - pl
+        m_, lo_, hi_, mde_, t_ = rob.t_interval(df_.values)
+        adj.append(dict(weighting="Equal" if w == "ew" else "Value", measure=nm, plain=pl.mean(), kept=kp.mean(), diff=m_, lo=lo_, hi=hi_, t=t_))
+adj = pd.DataFrame(adj)
+tabular(adj, "t_sector_adj", header=["Weighting", "Measure", "Plain Q5 (pts)", "Flagged 30\\% removed (pts)", "Difference (pts)", "95\\% CI low", "95\\% CI high", "$t$"],
+        fmt={"plain": "{:+.2f}", "kept": "{:+.2f}", "diff": "{:+.2f}", "lo": "{:+.2f}", "hi": "{:+.2f}", "t": "{:+.2f}"}, align="llrrrrrr")
+md("Sector-adjusted avoidance test", adj.round(2))
+NUMS["sector_adj"] = adj.round(2).to_dict("records")
 
 # per-year plot for the main avoidance result
 ptab, pyear, diff = study.portfolios(s)
@@ -543,6 +565,86 @@ for r in qt.itertuples():
 lines += ["\\bottomrule", "\\end{tabular}"]
 (TAB / "t_replication.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
 md("Replication table", qt.round(2))
+
+# ------------------------------------------------------------------ D. robustness of the prediction result
+# D1. special dividends: a company that paid a one-off dividend "cuts" the next year by construction
+dl = d.dropna(subset=[LABEL])
+sp_rows = []
+for nm, sel in [("Highest quintile (Q5)", dl.yield_quintile == 5), ("Top 5\\% each June", dl.top5), ("Yield $\\geq$ 10\\%", dl.yld >= .10),
+                ("Q5, 2013 formation only", (dl.yield_quintile == 5) & (dl.yr == 2013)), ("All companies", dl.yld >= 0)]:
+    a_, b_ = dl[sel], dl[sel & (dl.yld < .20)]
+    sp_rows.append(dict(group=nm, n=len(a_), cut=a_[LABEL].mean() * 100, n2=len(b_), cut2=b_[LABEL].mean() * 100))
+sp = pd.DataFrame(sp_rows)
+tabular(sp, "t_special", header=["Group", "Labelled", "Cut rate (\\%)", "Labelled, yield $<$ 20\\%", "Cut rate (\\%)"],
+        fmt={"n": "{:,.0f}", "cut": "{:.1f}", "n2": "{:,.0f}", "cut2": "{:.1f}"}, align="lrrrr")
+md("Special-dividend check", sp.round(2))
+ge20 = dl[dl.yld >= .20]
+NUMS["ge20"] = dict(n=int(len(ge20)), cut=round(float(ge20[LABEL].mean() * 100), 1), n_all=int((d.yld >= .20).sum()),
+                    by_year=ge20.groupby("yr").size().to_dict(),
+                    y10_to_20_n=int(((dl.yld >= .10) & (dl.yld < .20)).sum()),
+                    y10_to_20_cut=round(float(dl[(dl.yld >= .10) & (dl.yld < .20)][LABEL].mean() * 100), 1))
+NUMS["special"] = sp.round(1).to_dict("records")
+
+# D2. other checks on the main AUC result
+def chk_row(name, sc, mask=None):
+    x = sc.dropna(subset=[LABEL])
+    if mask is not None:
+        x = x[mask(x)]
+    k5 = pd.concat([g.sort_values("s_gbm_basic", ascending=False).head(max(int(round(.05 * len(g))), 1)) for _, g in x.groupby("yr")])
+    return dict(check=name, n=len(x), cut=x[LABEL].mean() * 100, gbm=roc_auc_score(x[LABEL], x.s_gbm_basic),
+                logit_nl=roc_auc_score(x[LABEL], x.s_logit_nonlinear) if "s_logit_nonlinear" in x else np.nan,
+                absd=roc_auc_score(x[LABEL], x.s_absdyld_rule), yld=roc_auc_score(x[LABEL], x.s_yield_rule), top5=k5[LABEL].mean() * 100)
+d_strict = study.load(strict_link=True)
+s_strict = study.walk_forward(d_strict, only=("basic", "nonlinear"))
+s_purge = study.walk_forward(d, embargo=1, only=("basic", "nonlinear"))
+NUMS["strict_link_dropped_lags"] = int(((d.has_lag == 1) & (d_strict.has_lag == 0)).sum())
+rb = pd.DataFrame([chk_row("Main specification", s), chk_row("Excluding yield $\\geq$ 20\\%", s, lambda x: x.yld < .20),
+                   chk_row("Strict ticker link", s_strict),
+                   chk_row("Purged training", s_purge)])
+tabular(rb, "t_checks", header=["Check", "Obs.", "Cut rate (\\%)", "AUC, GBM", "AUC, logit + nonlin.", "AUC, yield-change rule", "AUC, yield rule", "Flagged top 5\\%: cut rate (\\%)"],
+        fmt={"n": "{:,.0f}", "cut": "{:.1f}", "gbm": "{:.3f}", "logit_nl": "{:.3f}", "absd": "{:.3f}", "yld": "{:.3f}", "top5": "{:.1f}"}, align="p{2.7cm}rrrrrrr")
+md("Further checks on the prediction result", rb.round(3))
+NUMS["checks"] = rb.round(3).to_dict("records")
+
+# ------------------------------------------------------------------ E. numbers quoted in the prose (so none is typed from memory)
+P = {}
+P["n_symbols"] = int(d.symbol.nunique()); P["median_obs_per_symbol"] = float(d.groupby("symbol").size().median())
+cnt = d.groupby("yr").size(); P["companies_per_year"] = [int(cnt.idxmin()), int(cnt.min()), int(cnt.idxmax()), int(cnt.max())]
+qc = d.groupby("yr").yld.quantile(.8)
+P["q5_cutoff"] = [round(float(qc.mean() * 100), 1), round(float(qc.min() * 100), 1), round(float(qc.max() * 100), 1)]
+P["top5_cutoff"] = round(float(d.groupby("yr").yld.quantile(.95).mean() * 100), 1)
+P["n_yield_ge10"] = int((d.yld >= .10).sum()); P["share_yield_ge10_pct"] = round(float((d.yld >= .10).mean() * 100), 1)
+P["max_yield_pct"] = round(float(d.yld.max() * 100), 1)
+P["sector_share_pct"] = {k: round(float(v * 100), 1) for k, v in d.sector.value_counts(normalize=True).items()}
+q5all = d[d.yield_quintile == 5]
+P["re_in_q5_pct"] = round(float((d[d.sector == "Real Estate"].yield_quintile == 5).mean() * 100), 1)
+P["re_share_of_q5_pct"] = round(float((q5all.sector == "Real Estate").mean() * 100), 1)
+P["re_fin_share_of_q5_pct"] = round(float(q5all.sector.isin(["Real Estate", "Financial Services"]).mean() * 100), 1)
+miss = d[d[LABEL].isna()].groupby("yr").size()
+P["missing_label_per_year"] = [int(miss.min()), int(miss.max())]; P["missing_return"] = int(d.return_12m.isna().sum())
+nl = dl[dl.has_lag == 0]
+first = d.groupby("symbol").yr.min(); d["_first"] = d.symbol.map(first)
+later = d[(d.has_lag == 0) & (d.yr > 2013)]
+P["no_record"] = dict(n=int(len(nl)), share_pct=round(float(len(nl) / len(dl) * 100), 1), cut=round(float(nl[LABEL].mean() * 100), 1),
+                      n2013=int((nl.yr == 2013).sum()), n_later=int((nl.yr > 2013).sum()),
+                      cut_later=round(float(nl[nl.yr > 2013][LABEL].mean() * 100), 1),
+                      cut_with_record=round(float(dl[dl.has_lag == 1][LABEL].mean() * 100), 1),
+                      later_all=int(len(later)), later_reentrants=int((later.yr > later._first).sum()))
+P["symbols_with_gaps"] = int((d.groupby("symbol").yr.apply(lambda s: (s.max() - s.min() + 1) - len(s)) > 0).sum())
+P["symbols_multi_name"] = int((d.groupby("symbol").company.nunique() > 1).sum())
+P["duplicate_company_years"] = int(d.duplicated(["company", "yr"]).sum())
+P["return_at_cap"] = int((d.return_12m == 10).sum()); P["return_min"] = float(d.return_12m.min())
+P["pooled_top5_cut_pct"] = round(float(dl[dl.yld >= d.yld.quantile(.95)][LABEL].mean() * 100), 1)
+tr_sizes = [int(len(d[d.yr <= t_ - 1].dropna(subset=[LABEL]))) for t_ in TEST_YEARS]
+P["train_sizes"] = [tr_sizes[0], tr_sizes[-1]]; P["n_test"] = int(len(lab)); P["n_test_cuts"] = int(lab[LABEL].sum())
+q5l_ = dl[(dl.yield_quintile == 5) & dl.excess.notna()]
+c20 = q5l_[(q5l_.yr == 2020) & (q5l_[LABEL] == 1)]
+P["q5_cutters_2020"] = dict(n=int(len(c20)), mean_ret_pct=round(float(c20.return_12m.mean() * 100), 0))
+ex20 = q5l_[q5l_.yr != 2020].groupby(LABEL)[["return_12m", "excess"]].mean() * 100
+P["q5_ex2020"] = ex20.round(2).to_dict("index")
+P["q5_by_year_excess_range"] = [round(float(yr.exc_q5.min()), 1), round(float(yr.exc_q5.max()), 1)]
+P["q5_yearly_excess_sd_13y"] = round(float(yr.exc_q5.std(ddof=1)), 1)
+NUMS["prose"] = P
 
 (OUT / "dividend_extended.md").write_text("# Dividend study: extended analysis (step 9)\n\n" + "\n".join(MD), encoding="utf-8")
 (OUT / "dividend_extended_numbers.json").write_text(json.dumps(NUMS, indent=1, default=str), encoding="utf-8")

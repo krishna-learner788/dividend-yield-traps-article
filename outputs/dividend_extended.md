@@ -57,58 +57,60 @@
 
 | strategy             |   pooled_auc |   mean_year_auc |   min_year_auc |   avg_precision |   precision_top5pct |
 |:---------------------|-------------:|----------------:|---------------:|----------------:|--------------------:|
-| gbm_with_lag_cut     |       0.8262 |          0.8413 |         0.7666 |          0.3983 |              0.4714 |
-| gbm_basic            |       0.8067 |          0.8216 |         0.7612 |          0.3706 |              0.4588 |
+| gbm_with_lag_cut     |       0.8266 |          0.8418 |         0.7666 |          0.3986 |              0.4713 |
+| gbm_basic            |       0.8076 |          0.8223 |         0.7612 |          0.372  |              0.4544 |
 | rf_basic             |       0.8156 |          0.8291 |         0.7601 |          0.372  |              0.4396 |
-| gbm_with_past_return |       0.8133 |          0.8258 |         0.7712 |          0.3726 |              0.4632 |
-| gbm_no_sector        |       0.7945 |          0.8052 |         0.755  |          0.3533 |              0.4348 |
+| gbm_with_past_return |       0.8138 |          0.8261 |         0.7712 |          0.3738 |              0.4566 |
+| gbm_no_sector        |       0.7958 |          0.8053 |         0.755  |          0.3551 |              0.4458 |
 | logit_with_lag_cut   |       0.782  |          0.7959 |         0.7339 |          0.3684 |              0.4542 |
 | logit_basic          |       0.6937 |          0.7198 |         0.5692 |          0.2976 |              0.3821 |
 | logit_no_sector      |       0.6522 |          0.6789 |         0.4735 |          0.2683 |              0.3334 |
+| logit_nonlinear      |       0.7832 |          0.7835 |         0.6919 |          0.3526 |              0.4323 |
 | yield_rule           |       0.6094 |          0.617  |         0.4593 |          0.2501 |              0.3244 |
+| absdyld_rule         |       0.7075 |          0.6808 |         0.6407 |          0.2731 |              0.3686 |
 | cut_last_year        |       0.5917 |          0.5898 |         0.5165 |          0.1365 |              0.3166 |
-| gbm_sector_only      |       0.5388 |          0.5749 |         0.5039 |          0.0951 |              0.1437 |
+| gbm_sector_only      |       0.5394 |          0.5711 |         0.5039 |          0.0947 |              0.1459 |
 | logit_sector_only    |       0.5405 |          0.5706 |         0.5039 |          0.0949 |              0.1394 |
 
 ## GBM hyperparameter sensitivity (pooled AUC)
 
 |   Tree depth |   100 iterations |   200 iterations |   400 iterations |
 |-------------:|-----------------:|-----------------:|-----------------:|
-|            2 |            0.799 |            0.806 |            0.805 |
-|            3 |            0.808 |            0.807 |            0.798 |
-|            4 |            0.809 |            0.803 |            0.786 |
+|            2 |            0.8   |            0.807 |            0.807 |
+|            3 |            0.808 |            0.808 |            0.8   |
+|            4 |            0.809 |            0.805 |            0.79  |
 
 ## Permutation importance
 
 | feature                          |   auc_drop |   sd_across_years |
 |:---------------------------------|-----------:|------------------:|
-| Prior-year yield and its change  |     0.1219 |            0.0296 |
-| Yield level and within-year rank |     0.0855 |            0.0252 |
-| Sector                           |     0.0268 |            0.0169 |
-| Market value (log)               |     0.0114 |            0.0115 |
+| Prior-year yield and its change  |     0.1216 |            0.0311 |
+| Yield level and within-year rank |     0.0896 |            0.0276 |
+| Sector                           |     0.0262 |            0.0183 |
+| Market value (log)               |     0.0109 |            0.0106 |
 
 ## Sub-period stability
 
 | period             |    n |   cut_rate |   gbm_auc |   yield_auc |   top5_cut |
 |:-------------------|-----:|-----------:|----------:|------------:|-----------:|
 | 2017--2021         | 5135 |      8.958 |     0.803 |       0.591 |     43.58  |
-| 2022--2025         | 4071 |      6.141 |     0.83  |       0.649 |     48.276 |
-| All excluding 2020 | 8248 |      6.547 |     0.822 |       0.581 |     43.447 |
-| All 2017--2025     | 9206 |      7.712 |     0.807 |       0.609 |     45.652 |
+| 2022--2025         | 4071 |      6.141 |     0.832 |       0.649 |     47.291 |
+| All excluding 2020 | 8248 |      6.547 |     0.823 |       0.581 |     42.961 |
+| All 2017--2025     | 9206 |      7.712 |     0.808 |       0.609 |     45.217 |
 
 ## AUC by segment
 
 | segment                    |    n |   cut_rate |   gbm_auc |   yield_auc |
 |:---------------------------|-----:|-----------:|----------:|------------:|
-| Size: Small                | 3071 |     11.332 |     0.781 |       0.599 |
+| Size: Small                | 3071 |     11.332 |     0.782 |       0.599 |
 | Size: Mid                  | 3065 |      7.21  |     0.813 |       0.606 |
-| Size: Large                | 3070 |      4.593 |     0.791 |       0.604 |
-| Sector: Basic Materials    |  695 |      6.187 |     0.82  |       0.66  |
+| Size: Large                | 3070 |      4.593 |     0.794 |       0.604 |
+| Sector: Basic Materials    |  695 |      6.187 |     0.821 |       0.66  |
 | Sector: Consumer Cyclical  | 1101 |     13.261 |     0.762 |       0.604 |
-| Sector: Financial Services | 1953 |      4.557 |     0.807 |       0.73  |
+| Sector: Financial Services | 1953 |      4.557 |     0.809 |       0.73  |
 | Sector: Industrials        | 1621 |      7.341 |     0.821 |       0.6   |
 | Sector: Real Estate        | 1029 |      8.358 |     0.722 |       0.661 |
-| Sector: Technology         |  685 |      7.007 |     0.845 |       0.647 |
+| Sector: Technology         |  685 |      7.007 |     0.846 |       0.647 |
 
 ## Cut rate by change in yield since last June
 
@@ -132,15 +134,15 @@
 |   2021 | 1079 |    142 | 0.778 | 0.459 |  0.7   | 35.185 |
 |   2022 | 1010 |     64 | 0.827 | 0.68  |  0.536 | 50     |
 |   2023 | 1032 |     63 | 0.815 | 0.658 |  0.589 | 44.231 |
-|   2024 | 1025 |     64 | 0.861 | 0.686 |  0.606 | 52.941 |
-|   2025 | 1004 |     59 | 0.827 | 0.569 |  0.596 | 46     |
+|   2024 | 1025 |     64 | 0.871 | 0.686 |  0.606 | 50.98  |
+|   2025 | 1004 |     59 | 0.823 | 0.569 |  0.596 | 44     |
 
 ## Flag rule
 
 | rule                     |   flagged |   cut_rate |   base_rate |   lift |   share_of_all_cuts_caught |   worst_year_cut_rate |   best_year_cut_rate |
 |:-------------------------|----------:|-----------:|------------:|-------:|---------------------------:|----------------------:|---------------------:|
-| Model, riskiest 5%       |       460 |      0.457 |       0.077 |  5.919 |                      0.296 |                 0.321 |                0.646 |
-| Model, riskiest 10%      |       919 |      0.334 |       0.077 |  4.331 |                      0.432 |                 0.219 |                0.531 |
+| Model, riskiest 5%       |       460 |      0.452 |       0.077 |  5.863 |                      0.293 |                 0.321 |                0.646 |
+| Model, riskiest 10%      |       919 |      0.336 |       0.077 |  4.36  |                      0.435 |                 0.219 |                0.531 |
 | Yield only, riskiest 5%  |       460 |      0.322 |       0.077 |  4.172 |                      0.208 |                 0.189 |                0.625 |
 | Yield only, riskiest 10% |       919 |      0.248 |       0.077 |  3.217 |                      0.321 |                 0.143 |                0.573 |
 
@@ -157,46 +159,55 @@
 
 |   decile |   n |   pcut |   cut |   ret |   exc |   t_stat |
 |---------:|----:|-------:|------:|------:|------:|---------:|
-|        1 | 931 |   0.99 |  1.08 | 10.38 | -2.4  |    -0.76 |
-|        2 | 944 |   1.46 |  2.26 | 10.5  | -1.87 |    -0.65 |
-|        3 | 932 |   1.85 |  1.41 | 11.55 | -1.12 |    -0.64 |
-|        4 | 938 |   2.23 |  2.83 | 12.4  |  0.18 |     0.05 |
-|        5 | 940 |   2.64 |  3.38 | 10.56 | -1.25 |    -0.56 |
-|        6 | 938 |   3.3  |  3.93 | 12.43 |  0.04 |    -0.02 |
-|        7 | 938 |   4.48 |  6.38 | 12.78 |  0.33 |     0.15 |
-|        8 | 934 |   7.01 |  9.59 | 11.22 | -1.1  |    -0.46 |
-|        9 | 938 |  11.66 | 12.83 | 11.33 | -0.69 |    -0.2  |
-|       10 | 940 |  37.15 | 33.48 | 14.29 |  1.51 |     0.39 |
+|        1 | 933 |   0.96 |  1.08 | 10.29 | -2.49 |    -0.74 |
+|        2 | 942 |   1.43 |  2.26 | 12.1  | -0.46 |    -0.23 |
+|        3 | 931 |   1.83 |  1.41 | 10.89 | -1.78 |    -1.18 |
+|        4 | 941 |   2.22 |  2.6  | 11.28 | -0.86 |    -0.58 |
+|        5 | 938 |   2.63 |  3.71 | 10.96 | -0.78 |    -0.4  |
+|        6 | 937 |   3.3  |  3.94 | 12.35 |  0.05 |    -0.02 |
+|        7 | 939 |   4.5  |  6.16 | 12.69 |  0.27 |     0.12 |
+|        8 | 934 |   7.04 |  9.38 | 11.79 | -0.55 |    -0.23 |
+|        9 | 938 |  11.66 | 12.8  | 11.02 | -1    |    -0.3  |
+|       10 | 940 |  37.24 | 33.84 | 14.06 |  1.23 |     0.31 |
 
 ## Cross-sectional regressions
 
 | sample                      | spec                                         | variable            |    coef |     se |      t |
 |:----------------------------|:---------------------------------------------|:--------------------|--------:|-------:|-------:|
-| All companies               | Predicted-risk rank                          | Predicted-risk rank |   2.214 |  5.338 |  0.415 |
+| All companies               | Predicted-risk rank                          | Predicted-risk rank |   2.085 |  5.362 |  0.389 |
 | All companies               | Yield rank                                   | Yield rank          |  -2.664 |  5.073 | -0.525 |
-| All companies               | Predicted-risk rank + yield rank + size rank | Predicted-risk rank |   4.114 |  6.184 |  0.665 |
-| All companies               | Predicted-risk rank + yield rank + size rank | Yield rank          |  -4.244 |  4.468 | -0.95  |
-| All companies               | Predicted-risk rank + yield rank + size rank | Size rank           |   3.178 |  2.963 |  1.072 |
-| Highest-yield quintile only | Predicted-risk rank                          | Predicted-risk rank |   6.242 | 10.61  |  0.588 |
+| All companies               | Predicted-risk rank + yield rank + size rank | Predicted-risk rank |   3.943 |  6.225 |  0.634 |
+| All companies               | Predicted-risk rank + yield rank + size rank | Yield rank          |  -4.217 |  4.483 | -0.941 |
+| All companies               | Predicted-risk rank + yield rank + size rank | Size rank           |   3.09  |  2.972 |  1.04  |
+| Highest-yield quintile only | Predicted-risk rank                          | Predicted-risk rank |   6.188 | 10.68  |  0.579 |
 | Highest-yield quintile only | Yield rank                                   | Yield rank          | -13.036 | 14.933 | -0.873 |
-| Highest-yield quintile only | Predicted-risk rank + yield rank + size rank | Predicted-risk rank |  10.191 | 11.842 |  0.861 |
-| Highest-yield quintile only | Predicted-risk rank + yield rank + size rank | Yield rank          | -28.442 | 14.188 | -2.005 |
-| Highest-yield quintile only | Predicted-risk rank + yield rank + size rank | Size rank           |   3.191 |  3.224 |  0.99  |
+| Highest-yield quintile only | Predicted-risk rank + yield rank + size rank | Predicted-risk rank |  10.143 | 11.929 |  0.85  |
+| Highest-yield quintile only | Predicted-risk rank + yield rank + size rank | Yield rank          | -28.639 | 14.278 | -2.006 |
+| Highest-yield quintile only | Predicted-risk rank + yield rank + size rank | Size rank           |   3.284 |  3.219 |  1.02  |
 
 ## Avoidance sensitivity
 
 | frac   | weighting   |   plain |   kept |   diff |    lo |   hi | pos   |
 |:-------|:------------|--------:|-------:|-------:|------:|-----:|:------|
-| 10%    | Equal       |   -1.28 |  -1.67 |  -0.39 | -1.05 | 0.19 | 4/9   |
-| 10%    | Value       |    0.21 |  -0.03 |  -0.24 | -0.68 | 0.2  | 3/9   |
-| 20%    | Equal       |   -1.28 |  -1.73 |  -0.45 | -1.52 | 0.63 | 2/9   |
-| 20%    | Value       |    0.21 |  -0.01 |  -0.22 | -0.91 | 0.53 | 4/9   |
-| 30%    | Equal       |   -1.28 |  -1.52 |  -0.25 | -2.18 | 1.53 | 3/9   |
-| 30%    | Value       |    0.21 |   0.52 |   0.31 | -1.02 | 1.63 | 5/9   |
-| 40%    | Equal       |   -1.28 |  -2.16 |  -0.89 | -3.21 | 1.04 | 4/9   |
-| 40%    | Value       |    0.21 |  -0.21 |  -0.42 | -2.01 | 0.88 | 3/9   |
-| 50%    | Equal       |   -1.28 |  -2.69 |  -1.41 | -4.53 | 1.44 | 4/9   |
-| 50%    | Value       |    0.21 |  -0.67 |  -0.88 | -3.96 | 1.18 | 5/9   |
+| 10%    | Equal       |   -1.28 |  -1.67 |  -0.39 | -1.17 | 0.38 | 4/9   |
+| 10%    | Value       |    0.21 |  -0.03 |  -0.24 | -0.79 | 0.31 | 3/9   |
+| 20%    | Equal       |   -1.28 |  -1.77 |  -0.49 | -1.83 | 0.85 | 2/9   |
+| 20%    | Value       |    0.21 |  -0.1  |  -0.31 | -1.1  | 0.49 | 4/9   |
+| 30%    | Equal       |   -1.28 |  -1.5  |  -0.22 | -2.54 | 2.09 | 3/9   |
+| 30%    | Value       |    0.21 |   0.53 |   0.32 | -1.37 | 2    | 5/9   |
+| 40%    | Equal       |   -1.28 |  -2.03 |  -0.75 | -3.48 | 1.98 | 5/9   |
+| 40%    | Value       |    0.21 |  -0.18 |  -0.39 | -2.17 | 1.39 | 3/9   |
+| 50%    | Equal       |   -1.28 |  -2.67 |  -1.39 | -5.31 | 2.53 | 4/9   |
+| 50%    | Value       |    0.21 |  -0.66 |  -0.87 | -4.04 | 2.29 | 5/9   |
+
+## Sector-adjusted avoidance test
+
+| weighting   | measure         |   plain |   kept |   diff |    lo |   hi |     t |
+|:------------|:----------------|--------:|-------:|-------:|------:|-----:|------:|
+| Equal       | Raw             |   -1.28 |  -1.5  |  -0.22 | -2.54 | 2.09 | -0.22 |
+| Equal       | Sector-adjusted |    0.52 |   0.9  |   0.37 | -1.24 | 1.99 |  0.53 |
+| Value       | Raw             |    0.21 |   0.53 |   0.32 | -1.37 | 2    |  0.44 |
+| Value       | Sector-adjusted |    1.13 |   1.69 |   0.56 | -0.8  | 1.92 |  0.96 |
 
 ## Portfolios
 
@@ -206,16 +217,16 @@
 | Lowest-yield quintile (Q1)            |               208.67 |             14.57 |              1.98 |             6.18 | 5/9                   |
 | Highest-yield quintile (Q5)           |               208    |             11.83 |             -1.28 |            11.85 | 4/9                   |
 | Q5 excluding yield >= 10%             |               179.33 |             12.06 |             -0.9  |            11.85 | 4/9                   |
-| Q5 excluding model-flagged 30% (gbm)  |               145.11 |             11.47 |             -1.52 |            11.89 | 5/9                   |
-| Q5 model-flagged 30% only (gbm)       |                62.89 |             12.65 |             -0.72 |            14.35 | 3/9                   |
+| Q5 excluding model-flagged 30% (gbm)  |               145.11 |             11.49 |             -1.5  |            11.89 | 5/9                   |
+| Q5 model-flagged 30% only (gbm)       |                62.89 |             12.61 |             -0.77 |            14.4  | 3/9                   |
 | Q5 excluding those that cut last year |               197.11 |             12.19 |             -0.92 |            11.46 | 4/9                   |
 
 ## Flagged vs unflagged within Q5
 
 | flagged                       |    n |   yld |   mv |    re |   cut |   exc |
 |:------------------------------|-----:|------:|-----:|------:|------:|------:|
-| Flagged (riskiest 30\% of Q5) |  566 |  7.92 | 3.01 | 30.21 | 36.17 | -0.79 |
-| Not flagged                   | 1306 |  5.03 | 3.78 | 62.94 |  8.55 | -1.4  |
+| Flagged (riskiest 30\% of Q5) |  566 |  7.92 | 3.02 | 30.21 | 36.35 | -0.84 |
+| Not flagged                   | 1306 |  5.03 | 3.77 | 62.94 |  8.47 | -1.38 |
 
 ## Replication table
 
@@ -228,3 +239,22 @@
 | Quintile 5        | 2581 |  5.34 | 18.4  | 11.76 | -0.48 |
 | Top 5\% each June |  652 | 10.28 | 35.89 |  8.41 | -3.78 |
 | Yield $\geq$ 10\% |  353 | 13.55 | 48.73 | 16.75 | -2.21 |
+
+## Special-dividend check
+
+| group                   |     n |   cut |    n2 |   cut2 |
+|:------------------------|------:|------:|------:|-------:|
+| Highest quintile (Q5)   |  2581 | 18.4  |  2524 |  16.68 |
+| Top 5\% each June       |   652 | 35.89 |   595 |  30.25 |
+| Yield $\geq$ 10\%       |   353 | 48.73 |   296 |  39.86 |
+| Q5, 2013 formation only |   175 | 39.43 |   169 |  37.28 |
+| All companies           | 12966 |  8.12 | 12909 |   7.74 |
+
+## Further checks on the prediction result
+
+| check                       |    n |   cut |   gbm |   logit_nl |   absd |   yld |   top5 |
+|:----------------------------|-----:|------:|------:|-----------:|-------:|------:|-------:|
+| Main specification          | 9206 | 7.712 | 0.808 |      0.783 |  0.707 | 0.609 | 45.217 |
+| Excluding yield $\geq$ 20\% | 9167 | 7.352 | 0.798 |      0.772 |  0.702 | 0.589 | 40.175 |
+| Strict ticker link          | 9206 | 7.712 | 0.811 |      0.786 |  0.708 | 0.609 | 45.652 |
+| Purged training             | 9206 | 7.712 | 0.803 |      0.768 |  0.706 | 0.609 | 43.913 |

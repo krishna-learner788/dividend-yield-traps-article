@@ -40,18 +40,21 @@ Cut rate of the highest-yield quintile by sector (n >= 30):
 
 | strategy               |   pooled_auc |   mean_year_auc |   min_year_auc |   avg_precision |   precision_top5pct |
 |:-----------------------|-------------:|----------------:|---------------:|----------------:|--------------------:|
-| gbm_with_lag_cut       |       0.8262 |          0.8413 |         0.7666 |          0.3983 |              0.4714 |
-| gbm_with_past_return   |       0.8133 |          0.8258 |         0.7712 |          0.3726 |              0.4632 |
-| gbm_basic              |       0.8067 |          0.8216 |         0.7612 |          0.3706 |              0.4588 |
-| gbm_no_sector          |       0.7945 |          0.8052 |         0.755  |          0.3533 |              0.4348 |
+| gbm_with_lag_cut       |       0.8266 |          0.8418 |         0.7666 |          0.3986 |              0.4713 |
+| gbm_nonlinear          |       0.8158 |          0.8254 |         0.7701 |          0.3808 |              0.4588 |
+| gbm_with_past_return   |       0.8138 |          0.8261 |         0.7712 |          0.3738 |              0.4566 |
+| gbm_basic              |       0.8076 |          0.8223 |         0.7612 |          0.372  |              0.4544 |
+| gbm_no_sector          |       0.7958 |          0.8053 |         0.755  |          0.3551 |              0.4458 |
+| logit_nonlinear        |       0.7832 |          0.7835 |         0.6919 |          0.3526 |              0.4323 |
 | logit_with_lag_cut     |       0.782  |          0.7959 |         0.7339 |          0.3684 |              0.4542 |
+| absdyld_rule           |       0.7075 |          0.6808 |         0.6407 |          0.2731 |              0.3686 |
 | logit_basic            |       0.6937 |          0.7198 |         0.5692 |          0.2976 |              0.3821 |
 | logit_with_past_return |       0.6789 |          0.718  |         0.5355 |          0.2995 |              0.3929 |
 | logit_no_sector        |       0.6522 |          0.6789 |         0.4735 |          0.2683 |              0.3334 |
 | yield_rule             |       0.6094 |          0.617  |         0.4593 |          0.2501 |              0.3244 |
 | cut_last_year          |       0.5917 |          0.5898 |         0.5165 |          0.1365 |              0.3166 |
 | logit_sector_only      |       0.5405 |          0.5706 |         0.5039 |          0.0949 |              0.1394 |
-| gbm_sector_only        |       0.5388 |          0.5749 |         0.5039 |          0.0951 |              0.1437 |
+| gbm_sector_only        |       0.5394 |          0.5711 |         0.5039 |          0.0947 |              0.1459 |
 
 ## 3. Does avoiding predicted cutters help? (portfolio view, equal-weighted by year)
 
@@ -63,8 +66,8 @@ Excess return is versus size-matched peers, as defined by the dataset. 'Model-fl
 | Lowest-yield quintile (Q1)            |               208.67 |             14.57 |              1.98 |             6.18 | 5/9                   |
 | Highest-yield quintile (Q5)           |               208    |             11.83 |             -1.28 |            11.85 | 4/9                   |
 | Q5 excluding yield >= 10%             |               179.33 |             12.06 |             -0.9  |            11.85 | 4/9                   |
-| Q5 excluding model-flagged 30% (gbm)  |               145.11 |             11.47 |             -1.52 |            11.89 | 5/9                   |
-| Q5 model-flagged 30% only (gbm)       |                62.89 |             12.65 |             -0.72 |            14.35 | 3/9                   |
+| Q5 excluding model-flagged 30% (gbm)  |               145.11 |             11.49 |             -1.5  |            11.89 | 5/9                   |
+| Q5 model-flagged 30% only (gbm)       |                62.89 |             12.61 |             -0.77 |            14.4  | 3/9                   |
 | Q5 excluding those that cut last year |               197.11 |             12.19 |             -0.92 |            11.46 | 4/9                   |
 
 Excess return vs size peers by year (pts):
@@ -78,10 +81,10 @@ Excess return vs size peers by year (pts):
 | 2021 |        10.15 |                         1.57 |                         16.67 |                       17.26 |                                  16.32 |                             17.5  |                                   16.36 |
 | 2022 |        -3.91 |                         5.23 |                        -12.58 |                      -13.75 |                                 -17.32 |                             -1.72 |                                  -11.36 |
 | 2023 |         3.1  |                         5.3  |                          7.81 |                       10.42 |                                   7.26 |                              9.08 |                                    9.1  |
-| 2024 |        -2.65 |                        -0.95 |                         -3.39 |                       -1.64 |                                   0.42 |                            -12.16 |                                   -2.77 |
+| 2024 |        -2.65 |                        -0.95 |                         -3.39 |                       -1.64 |                                   0.61 |                            -12.61 |                                   -2.77 |
 | 2025 |        -3.68 |                        14.77 |                        -14.71 |                      -14.08 |                                 -15.02 |                            -14    |                                  -13.81 |
 
-Avoidance minus plain Q5, mean -0.25 pts/yr, positive in 3 of 9 years.
+Avoidance minus plain Q5, mean -0.23 pts/yr, positive in 3 of 9 years.
 
 ## Caveats
 

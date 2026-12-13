@@ -13,8 +13,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / "article"
 BUILD = ART / "build"
-TEXBIN = Path.home() / "AppData/Local/Programs/MiKTeX/miktex/bin/x64"
-env = {**__import__("os").environ, "PATH": f"{TEXBIN};" + __import__("os").environ["PATH"]}
+import os
+# pdflatex/bibtex are taken from PATH; on Windows the per-user MiKTeX folder is tried as a fallback.
+_found = shutil.which("pdflatex")
+TEXBIN = Path(_found).parent if _found else Path.home() / "AppData/Local/Programs/MiKTeX/miktex/bin/x64"
+env = {**os.environ, "PATH": f"{TEXBIN}{os.pathsep}" + os.environ["PATH"]}
+EXE = ".exe" if sys.platform == "win32" else ""
 
 src = (ART / "main_src.tex").read_text(encoding="utf-8")
 missing = []
@@ -31,9 +35,11 @@ BUILD.mkdir(exist_ok=True)
 for f in (ART / "figures").glob("*.pdf"):
     shutil.copy(f, BUILD / f.name)
 shutil.copy(ART / "references.bib", BUILD / "references.bib")
+for f in (ART / "template").glob("sn-*"):          # Springer Nature class and bibliography style
+    shutil.copy(f, BUILD / f.name)
 
 def run(cmd):
-    cmd = [str(TEXBIN / (cmd[0] + ".exe"))] + cmd[1:]
+    cmd = [str(TEXBIN / (cmd[0] + EXE))] + cmd[1:]
     r = subprocess.run(cmd, cwd=BUILD, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
     return r
 
