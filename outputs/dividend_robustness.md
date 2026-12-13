@@ -49,9 +49,9 @@ Brier score: model 0.0575 vs constant base-rate guess 0.0712 (lower is better).
 
 | group                                            |    n |   mean_return_pct |   mean_excess_pts |   median_excess_pts |
 |:-------------------------------------------------|-----:|------------------:|------------------:|--------------------:|
-| all years: did not cut                           | 2104 |              9.8  |             -0.94 |               -2.17 |
-| all years: cut >= 25%                            |  475 |             20.15 |              1.54 |               -2.14 |
-| excluding June 2020 (COVID rebound): did not cut | 1990 |              6.68 |             -1.39 |               -2.28 |
-| excluding June 2020 (COVID rebound): cut >= 25%  |  396 |              7.43 |             -2.99 |               -4.37 |
+| All years: did not cut                           | 2104 |              9.8  |             -0.94 |               -2.17 |
+| All years: cut >= 25%                            |  475 |             20.15 |              1.54 |               -2.14 |
+| Excluding June 2020 (COVID rebound): did not cut | 1990 |              6.68 |             -1.39 |               -2.28 |
+| Excluding June 2020 (COVID rebound): cut >= 25%  |  396 |              7.43 |             -2.99 |               -4.37 |
 
 This conditions on the outcome, so it cannot be traded on and says nothing about whether cut risk was priced: even with perfectly priced risk, companies that turn out to cut would on average earn less, because the cut itself is news. Cutters look better over all years only because of June 2020: 79 cutters in that group rebounded by about +84% after the COVID crash. Without 2020 (an exclusion chosen after seeing the full-sample result), raw returns are similar (cutters 7.4% vs 6.7%) and cutters trail size peers by about 1.6 points more.

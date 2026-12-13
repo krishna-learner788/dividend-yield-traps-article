@@ -136,7 +136,7 @@ def missing_sensitivity(d, s):
 def cutters_vs_not(d):
     base = d[(d.yield_quintile == 5)].dropna(subset=[LABEL, "excess"])
     frames = []
-    for name, q in [("all years", base), ("excluding June 2020 (COVID rebound)", base[base.yr != 2020])]:
+    for name, q in [("All years", base), ("Excluding June 2020 (COVID rebound)", base[base.yr != 2020])]:
         g = q.groupby(LABEL).agg(n=("symbol", "size"), mean_return_pct=("return_12m", lambda x: x.mean() * 100),
                                   mean_excess_pts=("excess", lambda x: x.mean() * 100),
                                   median_excess_pts=("excess", lambda x: x.median() * 100))

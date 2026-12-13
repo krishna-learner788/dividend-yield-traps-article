@@ -150,10 +150,10 @@
 
 | group                                            |    n |   mean_return_pct |   mean_excess_pts |   median_excess_pts |
 |:-------------------------------------------------|-----:|------------------:|------------------:|--------------------:|
-| all years: did not cut                           | 2104 |              9.8  |             -0.94 |               -2.17 |
-| all years: cut >= 25%                            |  475 |             20.15 |              1.54 |               -2.14 |
-| excluding June 2020 (COVID rebound): did not cut | 1990 |              6.68 |             -1.39 |               -2.28 |
-| excluding June 2020 (COVID rebound): cut >= 25%  |  396 |              7.43 |             -2.99 |               -4.37 |
+| All years: did not cut                           | 2104 |              9.8  |             -0.94 |               -2.17 |
+| All years: cut >= 25%                            |  475 |             20.15 |              1.54 |               -2.14 |
+| Excluding June 2020 (COVID rebound): did not cut | 1990 |              6.68 |             -1.39 |               -2.28 |
+| Excluding June 2020 (COVID rebound): cut >= 25%  |  396 |              7.43 |             -2.99 |               -4.37 |
 
 ## Deciles by predicted cut probability
 
@@ -174,16 +174,16 @@
 
 | sample                      | spec                                         | variable            |    coef |     se |      t |
 |:----------------------------|:---------------------------------------------|:--------------------|--------:|-------:|-------:|
-| All companies               | Predicted-risk rank                          | Predicted-risk rank |   0.696 |  5.776 |  0.121 |
-| All companies               | Yield rank                                   | Yield rank          |  -2.664 |  5.073 | -0.525 |
-| All companies               | Predicted-risk rank + yield rank + size rank | Predicted-risk rank |   2.643 |  6.552 |  0.403 |
-| All companies               | Predicted-risk rank + yield rank + size rank | Yield rank          |  -4.295 |  4.425 | -0.97  |
-| All companies               | Predicted-risk rank + yield rank + size rank | Size rank           |   2.489 |  2.887 |  0.862 |
-| Highest-yield quintile only | Predicted-risk rank                          | Predicted-risk rank |   4.83  | 10.071 |  0.48  |
-| Highest-yield quintile only | Yield rank                                   | Yield rank          | -13.036 | 14.933 | -0.873 |
-| Highest-yield quintile only | Predicted-risk rank + yield rank + size rank | Predicted-risk rank |   9.198 | 12.078 |  0.762 |
-| Highest-yield quintile only | Predicted-risk rank + yield rank + size rank | Yield rank          | -26.658 | 17.454 | -1.527 |
-| Highest-yield quintile only | Predicted-risk rank + yield rank + size rank | Size rank           |   3.149 |  3.306 |  0.952 |
+| All companies               | Predicted-risk rank                          | Predicted-risk rank |   0.987 |  6.051 |  0.163 |
+| All companies               | Yield rank                                   | Yield rank          |  -3.47  |  5.528 | -0.628 |
+| All companies               | Predicted-risk rank + yield rank + size rank | Predicted-risk rank |   3.298 |  6.902 |  0.478 |
+| All companies               | Predicted-risk rank + yield rank + size rank | Yield rank          |  -5.251 |  4.865 | -1.079 |
+| All companies               | Predicted-risk rank + yield rank + size rank | Size rank           |   2.814 |  3.069 |  0.917 |
+| Highest-yield quintile only | Predicted-risk rank                          | Predicted-risk rank |   5.152 | 10.692 |  0.482 |
+| Highest-yield quintile only | Yield rank                                   | Yield rank          | -12.364 | 15.075 | -0.82  |
+| Highest-yield quintile only | Predicted-risk rank + yield rank + size rank | Predicted-risk rank |   9.624 | 12.954 |  0.743 |
+| Highest-yield quintile only | Predicted-risk rank + yield rank + size rank | Yield rank          | -26.896 | 18.852 | -1.427 |
+| Highest-yield quintile only | Predicted-risk rank + yield rank + size rank | Size rank           |   2.914 |  3.26  |  0.894 |
 
 ## Avoidance sensitivity
 
@@ -252,8 +252,10 @@
 
 ## Further checks on the prediction result
 
-| check                          |    n |   cut |   gbm |   logit_nl |   absd |   yld |   top5 |
-|:-------------------------------|-----:|------:|------:|-----------:|-------:|------:|-------:|
-| Main specification             | 9206 | 7.712 | 0.834 |      0.795 |  0.707 | 0.609 | 48.478 |
-| Without special-dividend cases | 8847 | 6.759 | 0.811 |      0.764 |  0.676 | 0.562 | 38.235 |
-| Strict ticker link             | 9206 | 7.712 | 0.836 |      0.796 |  0.708 | 0.609 | 48.913 |
+| check                  |    n |   cut |   gbm |   logit_nl |    absd |     yld |   top5 |
+|:-----------------------|-----:|------:|------:|-----------:|--------:|--------:|-------:|
+| Main specification     | 9206 | 7.712 | 0.834 |      0.795 |   0.707 |   0.609 | 48.478 |
+| No special dividends   | 8847 | 6.759 | 0.811 |      0.764 |   0.676 |   0.562 | 38.235 |
+| Strict ticker link     | 9206 | 7.712 | 0.836 |      0.796 |   0.708 |   0.609 | 48.913 |
+| Training to year $t-2$ | 9206 | 7.712 | 0.829 |      0.782 |   0.706 |   0.609 | 49.13  |
+| Inner-tuned settings   | 9206 | 7.712 | 0.829 |    nan     | nan     | nan     | 48.696 |

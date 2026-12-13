@@ -125,8 +125,9 @@ def descriptive(d):
 
 
 # ------------------------------------------------------------------------------ walk-forward
-def walk_forward(d, only=None):
-    """only=("basic",) restricts the model variants that are fitted."""
+def walk_forward(d, only=None, lag=1):
+    """only=("basic",) restricts the model variants that are fitted.
+    lag=1: train on labelled years <= t-1 (main design); lag=2 stops training one year earlier (robustness check)."""
     sec = [c for c in d.columns if c.startswith("sec_")]
     variants = {"basic": BASE + sec, "no_divgrowth": BASE_PRICE + sec,
                 "no_sector": BASE, "sector_only": sec,
@@ -136,7 +137,7 @@ def walk_forward(d, only=None):
         variants = {k: v for k, v in variants.items() if k in only}
     scored = []                                   # one row per test company-year with every score
     for t in TEST_YEARS:
-        tr = d[(d.yr <= t - 1)].dropna(subset=[LABEL])
+        tr = d[(d.yr <= t - lag)].dropna(subset=[LABEL])
         te = d[d.yr == t].copy()
         te["s_yield_rule"] = te.yld
         te["s_cut_last_year"] = te.cut_lag.fillna(0.0)

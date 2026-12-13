@@ -246,81 +246,81 @@
    "sample": "All companies",
    "spec": "Predicted-risk rank",
    "variable": "Predicted-risk rank",
-   "coef": 0.7,
-   "se": 5.78,
-   "t": 0.12
+   "coef": 0.99,
+   "se": 6.05,
+   "t": 0.16
   },
   {
    "sample": "All companies",
    "spec": "Yield rank",
    "variable": "Yield rank",
-   "coef": -2.66,
-   "se": 5.07,
-   "t": -0.53
+   "coef": -3.47,
+   "se": 5.53,
+   "t": -0.63
   },
   {
    "sample": "All companies",
    "spec": "Predicted-risk rank + yield rank + size rank",
    "variable": "Predicted-risk rank",
-   "coef": 2.64,
-   "se": 6.55,
-   "t": 0.4
+   "coef": 3.3,
+   "se": 6.9,
+   "t": 0.48
   },
   {
    "sample": "All companies",
    "spec": "Predicted-risk rank + yield rank + size rank",
    "variable": "Yield rank",
-   "coef": -4.29,
-   "se": 4.43,
-   "t": -0.97
+   "coef": -5.25,
+   "se": 4.86,
+   "t": -1.08
   },
   {
    "sample": "All companies",
    "spec": "Predicted-risk rank + yield rank + size rank",
    "variable": "Size rank",
-   "coef": 2.49,
-   "se": 2.89,
-   "t": 0.86
+   "coef": 2.81,
+   "se": 3.07,
+   "t": 0.92
   },
   {
    "sample": "Highest-yield quintile only",
    "spec": "Predicted-risk rank",
    "variable": "Predicted-risk rank",
-   "coef": 4.83,
-   "se": 10.07,
+   "coef": 5.15,
+   "se": 10.69,
    "t": 0.48
   },
   {
    "sample": "Highest-yield quintile only",
    "spec": "Yield rank",
    "variable": "Yield rank",
-   "coef": -13.04,
-   "se": 14.93,
-   "t": -0.87
+   "coef": -12.36,
+   "se": 15.08,
+   "t": -0.82
   },
   {
    "sample": "Highest-yield quintile only",
    "spec": "Predicted-risk rank + yield rank + size rank",
    "variable": "Predicted-risk rank",
-   "coef": 9.2,
-   "se": 12.08,
-   "t": 0.76
+   "coef": 9.62,
+   "se": 12.95,
+   "t": 0.74
   },
   {
    "sample": "Highest-yield quintile only",
    "spec": "Predicted-risk rank + yield rank + size rank",
    "variable": "Yield rank",
-   "coef": -26.66,
-   "se": 17.45,
-   "t": -1.53
+   "coef": -26.9,
+   "se": 18.85,
+   "t": -1.43
   },
   {
    "sample": "Highest-yield quintile only",
    "spec": "Predicted-risk rank + yield rank + size rank",
    "variable": "Size rank",
-   "coef": 3.15,
-   "se": 3.31,
-   "t": 0.95
+   "coef": 2.91,
+   "se": 3.26,
+   "t": 0.89
   }
  ],
  "sens_ew30": {
@@ -478,6 +478,44 @@
  ],
  "strict_link_dropped_lags": 21,
  "special_excluded_rows": 541,
+ "nested_choice": {
+  "2017": [
+   3,
+   400
+  ],
+  "2018": [
+   2,
+   400
+  ],
+  "2019": [
+   4,
+   100
+  ],
+  "2020": [
+   4,
+   100
+  ],
+  "2021": [
+   4,
+   100
+  ],
+  "2022": [
+   2,
+   100
+  ],
+  "2023": [
+   4,
+   400
+  ],
+  "2024": [
+   2,
+   200
+  ],
+  "2025": [
+   3,
+   400
+  ]
+ },
  "checks": [
   {
    "check": "Main specification",
@@ -490,7 +528,7 @@
    "top5": 48.478
   },
   {
-   "check": "Without special-dividend cases",
+   "check": "No special dividends",
    "n": 8847,
    "cut": 6.759,
    "gbm": 0.811,
@@ -508,6 +546,26 @@
    "absd": 0.708,
    "yld": 0.609,
    "top5": 48.913
+  },
+  {
+   "check": "Training to year $t-2$",
+   "n": 9206,
+   "cut": 7.712,
+   "gbm": 0.829,
+   "logit_nl": 0.782,
+   "absd": 0.706,
+   "yld": 0.609,
+   "top5": 49.13
+  },
+  {
+   "check": "Inner-tuned settings",
+   "n": 9206,
+   "cut": 7.712,
+   "gbm": 0.829,
+   "logit_nl": NaN,
+   "absd": NaN,
+   "yld": NaN,
+   "top5": 48.696
   }
  ],
  "prose": {

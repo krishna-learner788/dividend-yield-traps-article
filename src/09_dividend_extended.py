@@ -344,7 +344,7 @@ tabular(imp, "t_importance", header=["Feature group", "Mean AUC drop when permut
 md("Permutation importance", imp.round(4))
 fig, ax = plt.subplots(figsize=(4.8, 2.4))
 ax.barh(imp.feature[::-1], imp.auc_drop[::-1], xerr=imp.sd_across_years[::-1], color=BLUE, ecolor=GREY, capsize=2)
-ax.set_xlabel("Drop in AUC when the feature group is shuffled"); savefig("fig6_importance")
+ax.set_xlabel("Mean AUC drop when group is shuffled"); savefig("fig6_importance")
 NUMS["importance"] = {r.feature: round(float(r.auc_drop), 3) for r in imp.itertuples()}
 
 # subperiods, by size tercile, by sector
@@ -460,8 +460,8 @@ for a_ in ax: a_.set_xticks(range(1, 11))
 savefig("fig8_deciles")
 
 # Fama-MacBeth style cross-sectional regressions (rank regressors, winsorised excess)
-lo, hi = rets.excess.quantile([.01, .99])
-rets["exc_w"] = rets.excess.clip(lo, hi) * 100
+# winsorised within each formation year, so no later year's returns set an earlier year's cut-offs
+rets["exc_w"] = rets.groupby("yr").excess.transform(lambda x: x.clip(x.quantile(.01), x.quantile(.99))) * 100
 rets["size_rank"] = rets.groupby("yr").ln_mv.rank(pct=True)
 rets["yld_r"] = rets.groupby("yr").yld.rank(pct=True)
 def fm(df, cols):
@@ -615,9 +615,26 @@ sp_all = (d.yld >= .20) | (d.div_g >= 2.0)
 s_nospec = study.walk_forward(d[~sp_all].copy(), only=("basic", "nonlinear"))        # excluded from training AND testing
 NUMS["strict_link_dropped_lags"] = int(((d.has_lag == 1) & (d_strict.has_lag == 0)).sum())
 NUMS["special_excluded_rows"] = int(sp_all.sum())
-rb = pd.DataFrame([chk_row("Main specification", s), chk_row("Without special-dividend cases", s_nospec), chk_row("Strict ticker link", s_strict)])
-tabular(rb, "t_checks", header=["Check", "Obs.", "Cut rate (\\%)", "AUC, GBM", "AUC, logit + nonlin.", "AUC, yield-change rule", "AUC, yield rule", "Flagged top 5\\%: cut rate (\\%)"],
-        fmt={"n": "{:,.0f}", "cut": "{:.1f}", "gbm": "{:.3f}", "logit_nl": "{:.3f}", "absd": "{:.3f}", "yld": "{:.3f}", "top5": "{:.1f}"}, align="p{2.7cm}rrrrrrr")
+# D3. training stops one year earlier (t-2): no training label depends on a fiscal year that may be unreported in June
+s_lag2 = study.walk_forward(d, only=("basic", "nonlinear"), lag=2)
+# D4. hyperparameters chosen by an inner walk-forward (fit on years <= t-2, validate on t-1), then refit on years <= t-1
+GRID_CFG = [(dp, it) for dp in (2, 3, 4) for it in (100, 200, 400)]
+def _gbm(dp, it):
+    return HistGradientBoostingClassifier(max_depth=dp, learning_rate=0.05, max_iter=it, l2_regularization=1.0, early_stopping=False, random_state=0)
+nested, chosen = s.copy(), {}
+for t in TEST_YEARS:
+    itr = d[d.yr <= t - 2].dropna(subset=[LABEL]); iva = d[d.yr == t - 1].dropna(subset=[LABEL])
+    best = max(GRID_CFG, key=lambda c: roc_auc_score(iva[LABEL], _gbm(*c).fit(itr[FEATS], itr[LABEL].astype(int)).predict_proba(iva[FEATS])[:, 1]))
+    chosen[t] = best
+    tr_ = d[d.yr <= t - 1].dropna(subset=[LABEL]); te_ = d[d.yr == t]
+    mdl = _gbm(*best).fit(tr_[FEATS], tr_[LABEL].astype(int))
+    nested.loc[nested.yr == t, "s_gbm_basic"] = mdl.predict_proba(nested.loc[nested.yr == t, FEATS])[:, 1]
+NUMS["nested_choice"] = {int(k): list(v) for k, v in chosen.items()}
+rb = pd.DataFrame([chk_row("Main specification", s), chk_row("No special dividends", s_nospec), chk_row("Strict ticker link", s_strict),
+                   chk_row("Training to year $t-2$", s_lag2), chk_row("Inner-tuned settings", nested)])
+rb.loc[rb.check.str.startswith("Inner-tuned"), ["logit_nl", "absd", "yld"]] = np.nan
+tabular(rb, "t_checks", header=["Check", "Obs.", "\\shortstack[r]{Cut\\\\rate\\\\(\\%)}", "\\shortstack[r]{AUC\\\\GBM}", "\\shortstack[r]{AUC\\\\logit +\\\\nonlin.}", "\\shortstack[r]{AUC\\\\yield-\\\\change\\\\rule}", "\\shortstack[r]{AUC\\\\yield\\\\rule}", "\\shortstack[r]{Flagged\\\\top 5\\%:\\\\cut\\\\rate (\\%)}"],
+        fmt={"n": "{:,.0f}", "cut": "{:.1f}", "gbm": "{:.3f}", "logit_nl": "{:.3f}", "absd": "{:.3f}", "yld": "{:.3f}", "top5": "{:.1f}"}, align="p{3.4cm}rrrrrrr")
 md("Further checks on the prediction result", rb.round(3))
 NUMS["checks"] = rb.round(3).to_dict("records")
 
