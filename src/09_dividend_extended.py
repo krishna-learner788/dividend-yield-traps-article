@@ -528,6 +528,11 @@ NUMS["avoid30_ew"] = dict(diff=round(float(_m), 2), lo=round(float(_lo), 2), hi=
                           q5_yearly_sd=round(float(plain["ew"].std(ddof=1)), 2),
                           q5_mean=round(float(plain["ew"].mean()), 2), q5_t=round(float(plain["ew"].mean() / (plain["ew"].std(ddof=1) / 3)), 2),
                           yr_min=[int(_d30.idxmin()), round(float(_d30.min()), 1)], yr_max=[int(_d30.idxmax()), round(float(_d30.max()), 1)])
+# leave-one-year-out view of the main avoidance difference: how much does one year drive the mean?
+_d30_x20 = _d30[_d30.index != 2020]
+_m20, _lo20, _hi20, _mde20, _t20 = rob.t_interval(_d30_x20.values)
+NUMS["avoid30_ew"]["ex2020"] = dict(n=int(len(_d30_x20)), diff=round(float(_m20), 2), lo=round(float(_lo20), 2), hi=round(float(_hi20), 2), t=round(float(_t20), 2))
+NUMS["avoid30_ew"]["loo_range"] = [round(float(min(_d30.drop(y).mean() for y in _d30.index)), 2), round(float(max(_d30.drop(y).mean() for y in _d30.index)), 2)]
 
 # sector-adjusted returns: excess minus the mean excess of all companies of the same sector in the same June
 sec_mean = d.groupby(["yr", "sector"]).excess.mean().rename("sec_mean").reset_index()

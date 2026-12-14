@@ -23,6 +23,49 @@ env = {**os.environ, "PATH": f"{TEXBIN}{os.pathsep}" + os.environ["PATH"]}
 EXE = ".exe" if sys.platform == "win32" else ""
 
 src = (ART / "main_src.tex").read_text(encoding="utf-8")
+
+# ---- check that the key numbers written by step 9 (outputs/dividend_extended_numbers.json) appear in the text.
+# The prose is typed by hand, so this is what stops it from drifting away from the results: a number that is in the JSON
+# but not in the manuscript (for example after a rerun that changed it) stops the build.
+import json
+_nums_file = ROOT / "outputs" / "dividend_extended_numbers.json"
+if _nums_file.exists():
+    N = json.loads(_nums_file.read_text(encoding="utf-8"))
+    def _get(path):
+        v = N
+        for k in path.split("."):
+            v = v[int(k)] if isinstance(v, list) else v[k]
+        return v
+    # (path in the JSON, decimals, scale); the absolute value is searched for, since the text writes minus signs in math mode
+    _CHECKS = [("auc_point.gbm_basic", 3, 1), ("auc_point.yield_rule", 3, 1), ("auc_point.cut_last_year", 3, 1),
+               ("auc_point.absdyld_rule", 3, 1), ("auc_point.logit_basic", 3, 1), ("auc_point.logit_nonlinear", 3, 1),
+               ("auc_point.gbm_no_divgrowth", 3, 1), ("auc_ci.auc_company.0", 3, 1), ("auc_ci.auc_company.2", 3, 1),
+               ("gap_point.yield_rule", 3, 1), ("brier.0", 4, 1), ("brier.1", 4, 1),
+               ("avoid30_ew.diff", 2, 1), ("avoid30_ew.lo", 2, 1), ("avoid30_ew.hi", 2, 1), ("avoid30_ew.mde", 1, 1),
+               ("avoid30_ew.t", 2, 1), ("avoid30_ew.yearly_sd", 1, 1), ("avoid30_ew.q5_mean", 2, 1),
+               ("avoid30_ew.ex2020.diff", 2, 1), ("avoid30_ew.ex2020.lo", 2, 1), ("avoid30_ew.ex2020.hi", 2, 1),
+               ("sens_ew30.kept", 2, 1), ("decile_spread_mean", 1, 1), ("decile_spread_t", 2, 1),
+               ("flag.Model, riskiest 5%.cut_rate", 1, 100), ("flag.Model, riskiest 5%.lift", 1, 1),
+               ("flag.Model, riskiest 5%.share_of_all_cuts_caught", 1, 100),
+               ("capture20_gbm", 1, 1), ("capture20_yield", 1, 1), ("grid_min", 3, 1), ("grid_max", 3, 1),
+               ("prose.cutlag_recon.agree_pct", 2, 1), ("prose.n_symbols", 0, 1), ("prose.n_test", 0, 1),
+               ("prose.n_test_cuts", 0, 1), ("prose.train_sizes.0", 0, 1), ("prose.train_sizes.1", 0, 1),
+               ("prose.q5_cutters_2020.n", 0, 1), ("prose.no_record.n", 0, 1), ("prose.n_yield_ge10", 0, 1)]
+    _stale = []
+    for path, dec, scale in _CHECKS:
+        try:
+            v = abs(float(_get(path))) * scale
+        except (KeyError, IndexError, TypeError):
+            _stale.append((path, "not in the JSON")); continue
+        txt = f"{v:,.{dec}f}"
+        if not re.search(r"(?<![\d.,])" + re.escape(txt).replace(r"\,", ",?") + r"(?![\d])", src):
+            _stale.append((path, txt))
+    if _stale:
+        sys.exit("numbers in outputs/dividend_extended_numbers.json that the manuscript text does not contain "
+                 f"(update the text or rerun step 9): {_stale}")
+    print(f"number check: {len(_CHECKS)} key numbers found in the text")
+else:
+    print("number check skipped: outputs/dividend_extended_numbers.json not found (run step 9)")
 missing = []
 def inline(m):
     f = ART / "tables" / f"{m.group(1)}.tex"

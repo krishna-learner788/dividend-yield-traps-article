@@ -4,13 +4,13 @@ Will a model be able to predict which high-yielding stocks in the United States 
 
 The manuscript is in `article/` (Springer format template, 35 pages).
 
-## What we found
+## What I found
 
 - **The overall trend of the dataset holds.** The share of companies in the highest-yield quintile that cut their dividend by at least 25% in the next fiscal year was 18.4%, against 4.1% to 7.9% for the other quintiles. For the top 5% of each June the rate is 35.9%, and for yields of 10% or more it is 48.7%. Some of that is special dividends, which show up as a "cut" a year later. With them removed, the top 5% drops to 26.6% and yields of 10% or more drop to 36.1%.
 - **Cuts can be anticipated.** Gradient boosting, trained only on previous years (test years 2017–2025), has an AUC of 0.834 compared with 0.609 for ranking by yield. The 5% of companies it flags each June cut their dividend 48.5% of the time, which is 6.3 times the base rate (38.2% without special-dividend cases).
 - **The majority of the signal is straightforward.** It comes from last year's dividend growth and the change in yield. A logistic regression with nonlinear terms already reaches an AUC of 0.795, and a flexible model adds only about 0.04 on top of that.
-- **The forecasts did not turn into a trading profit.** Dropping the riskiest 30% of the highest-yield quintile changed excess returns by −0.53 points per year (95% interval: −3.06 to +2.00). The result doesn't mean there is no effect. It means that the test, with nine test years, can only detect an effect of approximately 3.5 points per year.
-- **There is a timing caveat.** Part of the prediction is a nowcast of cuts that have already happened, because the cut window can start before the June formation date. The file has no fiscal year-end or announcement dates, so we can't measure how much.
+- **The forecasts did not turn into a trading profit.** Dropping the riskiest 30% of the highest-yield quintile changed excess returns by −0.53 points per year (95% interval: −3.06 to +2.00). The result doesn't mean there is no effect. It means that the test, with nine test years, can only detect an effect of approximately 3.5 points per year. The sign of the estimate also depends on 2020: without that year the change is +0.26 points.
+- **There is a timing caveat.** Part of the prediction is a nowcast of cuts that have already happened, because the cut window can start before the June formation date. The file has no fiscal year-end or announcement dates, so I can't measure how much.
 
 All figures are regenerated from the raw file by the scripts, and their outputs are listed in `outputs/`.
 
@@ -32,8 +32,8 @@ python src/10_build_article.py           # compiles the manuscript
 
 | Path | Contents |
 |---|---|
-| `src/` | The four analysis and build scripts above |
-| `outputs/` | Result tables (CSV), markdown summaries and `dividend_extended_numbers.json` with the numbers quoted in the text |
+| `src/` | The four analysis and build scripts above. They are numbered from 07 because the numbering continues from an earlier, separate project whose scripts 01–06 are not part of this repository |
+| `outputs/` | Result tables (CSV), markdown summaries and `dividend_extended_numbers.json` with the key numbers quoted in the text. Step 10 stops if any of them is missing from the manuscript text |
 | `article/main_src.tex` | Manuscript source. Table markers `@@name@@` are filled in from `article/tables/` at build time |
 | `article/Dividend_yield_traps_Springer_manuscript.pdf` | The compiled manuscript |
 | `article/tables/`, `article/figures/` | Written by step 9 |
